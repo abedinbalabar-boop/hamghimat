@@ -7,139 +7,384 @@
 <title>هم‌قیمت | مقایسه قیمت‌ها</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f4f6fa;color:#172033;font-family:Tahoma,Arial,sans-serif}
-header{background:#123d35;color:white;padding:25px 16px;text-align:center}
-header h1{margin:0 0 9px;font-size:30px}
-header p{margin:0;color:#d6e8df;font-size:14px}
-main{max-width:850px;margin:22px auto;padding:0 14px}
-.search{width:100%;padding:15px;border:1px solid #dce2e8;border-radius:12px;font-size:16px;margin-bottom:16px}
-.status{background:white;padding:14px;border-radius:12px;margin-bottom:15px;font-size:13px;color:#526174}
-.card{background:white;border-radius:14px;padding:17px;margin-bottom:13px;box-shadow:0 3px 12px #1720330b}
-.card h3{margin:0 0 12px;font-size:18px}
-.price{font-size:23px;font-weight:bold;color:#087c54;margin:10px 0}
+body{margin:0;background:#f4f6fa;color:#172033;font-family:Tahoma,Arial}
+header{background:#123d35;color:white;padding:22px 15px;text-align:center}
+header h1{margin:0 0 10px}
+header p{margin:0;color:#d6e8df}
+main{max-width:900px;margin:22px auto;padding:0 14px}
+button{border:0;border-radius:9px;padding:11px 15px;background:#087c54;color:white;cursor:pointer;font-family:inherit;margin:4px}
+button.secondary{background:#526174}
+button.danger{background:#b83232}
+input,select{width:100%;padding:12px;border:1px solid #dce2e8;border-radius:9px;font:inherit;margin:6px 0 12px}
+.card{background:white;border-radius:13px;padding:17px;margin:13px 0;box-shadow:0 3px 12px #1720330b}
+.price{font-size:22px;color:#087c54;font-weight:bold;margin:10px 0}
 .info{font-size:13px;color:#657184;line-height:2}
-.tag{display:inline-block;background:#e6f5ee;color:#087c54;padding:5px 9px;border-radius:7px;font-size:12px;margin-top:8px}
-.empty{text-align:center;background:white;padding:30px;border-radius:14px;color:#657184;line-height:2}
+.status{background:white;padding:13px;border-radius:10px;margin:12px 0;font-size:13px}
+.empty{text-align:center;background:white;padding:25px;border-radius:12px;color:#657184;line-height:2}
+.hidden{display:none!important}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1;min-width:120px}
+h2{font-size:19px}
+.tag{background:#e6f5ee;color:#087c54;padding:5px 9px;border-radius:7px;font-size:12px}
 footer{text-align:center;padding:25px;color:#8993a2;font-size:12px}
 </style>
 </head>
 <body>
+
 <header>
 <h1>هم‌قیمت</h1>
 <p>مقایسه قیمت کالاها در فروشگاه‌های آذربایجان غربی</p>
+<button id="loginButton" onclick="showLogin()" class="secondary">ورود مدیر</button>
+<button id="logoutButton" onclick="logout()" class="hidden secondary">خروج مدیر</button>
 </header>
 
 <main>
-<input id="search" class="search" placeholder="نام محصول، برند یا فروشگاه را جست‌وجو کن...">
+<input id="search" placeholder="نام محصول، برند یا فروشگاه را جست‌وجو کن...">
 <div id="status" class="status">در حال اتصال به سامانه قیمت‌ها...</div>
 <div id="results"></div>
+
+<section id="loginPanel" class="card hidden">
+<h2>ورود مدیر</h2>
+<form id="loginForm">
+<label>ایمیل مدیر</label>
+<input id="email" type="email" required placeholder="ایمیل حساب مدیر">
+<label>رمز عبور</label>
+<input id="password" type="password" required placeholder="رمز عبور">
+<button type="submit">ورود به پنل</button>
+<button type="button" class="secondary" onclick="hideLogin()">انصراف</button>
+</form>
+<div id="loginMessage" class="info"></div>
+</section>
+
+<section id="adminPanel" class="hidden">
+<div class="card">
+<h2>پنل مدیریت هم‌قیمت</h2>
+<p class="info">مدیریت فروشگاه‌ها، محصولات و قیمت‌ها</p>
+</div>
+
+<div class="card">
+<h2>ثبت فروشگاه جدید</h2>
+<form id="storeForm">
+<input id="storeName" required placeholder="نام فروشگاه">
+<input id="storeProvince" value="آذربایجان غربی" placeholder="استان">
+<input id="storeCity" required placeholder="شهر">
+<input id="storeAddress" placeholder="آدرس فروشگاه">
+<input id="storePhone" placeholder="شماره تماس">
+<button type="submit">ثبت فروشگاه</button>
+</form>
+<div id="storesList" class="info"></div>
+</div>
+
+<div class="card">
+<h2>ثبت محصول جدید</h2>
+<form id="productForm">
+<input id="productName" required placeholder="نام محصول">
+<input id="productBrand" placeholder="برند">
+<input id="productCategory" placeholder="دسته‌بندی">
+<button type="submit">ثبت محصول</button>
+</form>
+<div id="productsList" class="info"></div>
+</div>
+
+<div class="card">
+<h2>ثبت قیمت جدید</h2>
+<form id="priceForm">
+<label>فروشگاه</label>
+<select id="priceStore" required></select>
+<label>محصول</label>
+<select id="priceProduct" required></select>
+<input id="priceValue" type="number" min="0" required placeholder="قیمت به تومان">
+<input id="discountValue" type="number" min="0" value="0" placeholder="مبلغ تخفیف به تومان">
+<input id="paymentType" placeholder="روش پرداخت؛ نقدی یا اقساطی">
+<button type="submit">ثبت قیمت</button>
+</form>
+</div>
+
+<div class="card">
+<h2>قیمت‌های ثبت‌شده</h2>
+<div id="adminPrices"></div>
+</div>
+</section>
 </main>
 
 <footer>هم‌قیمت | مقایسه هوشمند قیمت‌ها</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = "https://owgmuqyzmupzpneligou.supabase.co";
 const SUPABASE_KEY = "sb_publishable_pgn-hEBLaqowPutLzJjArg_B-3P2D05";
 
-const results = document.getElementById("results");
-const statusBox = document.getElementById("status");
-const searchBox = document.getElementById("search");
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const $ = id => document.getElementById(id);
 let allPrices = [];
 
-function safe(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;",
-    '"':"&quot;", "'":"&#39;"
+function safe(value){
+  return String(value ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   })[c]);
 }
 
-function money(value) {
-  return Number(value || 0).toLocaleString("fa-IR") + " تومان";
+function money(value){
+  return Number(value || 0).toLocaleString("fa-IR")+" تومان";
 }
 
-async function loadPrices() {
-  statusBox.textContent = "در حال دریافت قیمت‌ها...";
-  results.innerHTML = "";
+function showLogin(){ $("loginPanel").classList.remove("hidden"); }
+function hideLogin(){ $("loginPanel").classList.add("hidden"); }
 
-  try {
-    const response = await fetch(
-      SUPABASE_URL +
-      "/rest/v1/prices?select=id,price,discount,payment_type,created_at,stores(name,province,city),products(name,category,brand)&order=created_at.desc",
-      {
-        headers: {
-          "apikey": SUPABASE_KEY,
-          "Authorization": "Bearer " + SUPABASE_KEY
-        }
-      }
-    );
+async function loadPrices(){
+  $("status").textContent="در حال دریافت قیمت‌ها...";
+  const {data,error}=await db.from("prices")
+    .select("id,price,discount,payment_type,created_at,stores(name,province,city),products(name,category,brand)")
+    .order("created_at",{ascending:false});
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error("خطای ارتباط با دیتابیس: " + errorText);
-    }
-
-    allPrices = await response.json();
-
-    statusBox.textContent =
-      "تعداد قیمت‌های ثبت‌شده: " +
-      allPrices.length.toLocaleString("fa-IR");
-
-    renderPrices();
-
-  } catch (error) {
-    statusBox.textContent = "اتصال به دیتابیس با مشکل مواجه شد.";
-    results.innerHTML =
-      '<div class="empty">' + safe(error.message) +
-      '<br>لطفاً اتصال اینترنت و تنظیمات Supabase را بررسی کن.</div>';
-  }
-}
-
-function renderPrices() {
-  const query = searchBox.value.trim().toLowerCase();
-
-  const filtered = allPrices.filter(item => {
-    const product = item.products || {};
-    const store = item.stores || {};
-
-    const text = [
-      product.name, product.brand, product.category,
-      store.name, store.city, store.province
-    ].join(" ").toLowerCase();
-
-    return text.includes(query);
-  });
-
-  if (!filtered.length) {
-    results.innerHTML =
-      '<div class="empty">هنوز قیمتی برای نمایش ثبت نشده است.<br>با ثبت قیمت‌های فروشگاه‌ها، اطلاعات اینجا نمایش داده می‌شود.</div>';
+  if(error){
+    $("status").textContent="خطا در دریافت قیمت‌ها: "+error.message;
     return;
   }
 
-  results.innerHTML = filtered.map(item => {
-    const product = item.products || {};
-    const store = item.stores || {};
+  allPrices=data || [];
+  $("status").textContent="تعداد قیمت‌های ثبت‌شده: "+allPrices.length.toLocaleString("fa-IR");
+  renderPrices();
+}
 
-    return `
-      <article class="card">
-        <h3>${safe(product.name || "محصول بدون نام")}</h3>
-        <div class="price">${money(item.price)}</div>
-        <div class="info">
-          برند: ${safe(product.brand || "ثبت نشده")}<br>
-          فروشگاه: ${safe(store.name || "نامشخص")}<br>
-          شهر: ${safe(store.city || "نامشخص")}<br>
-          استان: ${safe(store.province || "نامشخص")}<br>
-          تخفیف: ${money(item.discount)}<br>
-          روش پرداخت: ${safe(item.payment_type || "ثبت نشده")}
-        </div>
-        <span class="tag">${safe(product.category || "بدون دسته‌بندی")}</span>
-      </article>
-    `;
+function renderPrices(){
+  const q=$("search").value.trim().toLowerCase();
+
+  const filtered=allPrices.filter(item=>{
+    const p=item.products || {};
+    const s=item.stores || {};
+    return [p.name,p.brand,p.category,s.name,s.city,s.province]
+      .join(" ").toLowerCase().includes(q);
+  });
+
+  if(!filtered.length){
+    $("results").innerHTML='<div class="empty">هنوز قیمتی برای نمایش ثبت نشده است.</div>';
+    return;
+  }
+
+  $("results").innerHTML=filtered.map(item=>{
+    const p=item.products || {};
+    const s=item.stores || {};
+    return `<article class="card">
+      <h3>${safe(p.name || "محصول بدون نام")}</h3>
+      <div class="price">${money(item.price)}</div>
+      <div class="info">
+      برند: ${safe(p.brand || "ثبت نشده")}<br>
+      فروشگاه: ${safe(s.name || "نامشخص")}<br>
+      شهر: ${safe(s.city || "نامشخص")}<br>
+      تخفیف: ${money(item.discount)}<br>
+      روش پرداخت: ${safe(item.payment_type || "ثبت نشده")}
+      </div>
+      <span class="tag">${safe(p.category || "بدون دسته‌بندی")}</span>
+    </article>`;
   }).join("");
 }
 
-searchBox.addEventListener("input", renderPrices);
+$("search").addEventListener("input",renderPrices);
+
+async function checkAdmin(){
+  const {data:{user}}=await db.auth.getUser();
+
+  if(!user){
+    setAdmin(false);
+    return;
+  }
+
+  const {data,error}=await db.from("admins")
+    .select("user_id")
+    .eq("user_id",user.id)
+    .maybeSingle();
+
+  if(error){
+    $("loginMessage").textContent="بررسی دسترسی مدیر ناموفق بود: "+error.message;
+    setAdmin(false);
+    return;
+  }
+
+  if(!data){
+    await db.auth.signOut();
+    $("loginMessage").textContent="این حساب دسترسی مدیریت ندارد.";
+    setAdmin(false);
+    return;
+  }
+
+  setAdmin(true);
+  await loadAdminData();
+}
+
+function setAdmin(isAdmin){
+  $("adminPanel").classList.toggle("hidden",!isAdmin);
+  $("loginButton").classList.toggle("hidden",isAdmin);
+  $("logoutButton").classList.toggle("hidden",!isAdmin);
+  if(!isAdmin) hideLogin();
+}
+
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  $("loginMessage").textContent="در حال ورود...";
+
+  const {error}=await db.auth.signInWithPassword({
+    email:$("email").value.trim(),
+    password:$("password").value
+  });
+
+  if(error){
+    $("loginMessage").textContent="ورود ناموفق بود: "+error.message;
+    return;
+  }
+
+  await checkAdmin();
+});
+
+async function logout(){
+  await db.auth.signOut();
+  setAdmin(false);
+  $("loginMessage").textContent="از حساب مدیر خارج شدی.";
+}
+
+async function loadAdminData(){
+  await Promise.all([loadStores(),loadProducts(),loadAdminPrices()]);
+}
+
+async function loadStores(){
+  const {data,error}=await db.from("stores").select("*").order("name");
+  if(error){$("storesList").textContent=error.message;return;}
+
+  $("storesList").innerHTML=(data || []).map(s=>
+    `<div>${safe(s.name)} - ${safe(s.city)}
+    <button class="danger" onclick="deleteRecord('stores','${s.id}')">حذف</button></div>`
+  ).join("") || "هنوز فروشگاهی ثبت نشده است.";
+
+  $("priceStore").innerHTML=(data || []).map(s=>
+    `<option value="${s.id}">${safe(s.name)} - ${safe(s.city)}</option>`
+  ).join("");
+}
+
+async function loadProducts(){
+  const {data,error}=await db.from("products").select("*").order("name");
+  if(error){$("productsList").textContent=error.message;return;}
+
+  $("productsList").innerHTML=(data || []).map(p=>
+    `<div>${safe(p.name)} ${safe(p.brand || "")}
+    <button class="danger" onclick="deleteRecord('products','${p.id}')">حذف</button></div>`
+  ).join("") || "هنوز محصولی ثبت نشده است.";
+
+  $("priceProduct").innerHTML=(data || []).map(p=>
+    `<option value="${p.id}">${safe(p.name)} - ${safe(p.brand || "")}</option>`
+  ).join("");
+}
+
+$("storeForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+
+  const {error}=await db.from("stores").insert({
+    name:$("storeName").value.trim(),
+    province:$("storeProvince").value.trim(),
+    city:$("storeCity").value.trim(),
+    address:$("storeAddress").value.trim() || null,
+    phone:$("storePhone").value.trim() || null
+  });
+
+  if(error){alert("خطا: "+error.message);return;}
+  e.target.reset();
+  $("storeProvince").value="آذربایجان غربی";
+  alert("فروشگاه ثبت شد.");
+  await loadStores();
+});
+
+$("productForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+
+  const {error}=await db.from("products").insert({
+    name:$("productName").value.trim(),
+    brand:$("productBrand").value.trim() || null,
+    category:$("productCategory").value.trim() || null
+  });
+
+  if(error){alert("خطا: "+error.message);return;}
+  e.target.reset();
+  alert("محصول ثبت شد.");
+  await loadProducts();
+});
+
+$("priceForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+
+  const {error}=await db.from("prices").insert({
+    store_id:$("priceStore").value,
+    product_id:$("priceProduct").value,
+    price:Number($("priceValue").value),
+    discount:Number($("discountValue").value || 0),
+    payment_type:$("paymentType").value.trim() || "نقدی"
+  });
+
+  if(error){alert("خطا: "+error.message);return;}
+  e.target.reset();
+  $("discountValue").value="0";
+  alert("قیمت با موفقیت ثبت شد.");
+  await loadPrices();
+  await loadAdminPrices();
+});
+
+async function loadAdminPrices(){
+  const {data,error}=await db.from("prices")
+    .select("id,price,discount,stores(name),products(name)")
+    .order("created_at",{ascending:false});
+
+  if(error){$("adminPrices").textContent=error.message;return;}
+
+  $("adminPrices").innerHTML=(data || []).map(p=>
+    `<div class="card">
+    <b>${safe(p.products?.name)}</b><br>
+    ${safe(p.stores?.name)} - ${money(p.price)}
+    <div>
+    <button onclick="editPrice('${p.id}',${Number(p.price)},${Number(p.discount || 0)})">ویرایش قیمت</button>
+    <button class="danger" onclick="deleteRecord('prices','${p.id}')">حذف</button>
+    </div></div>`
+  ).join("") || "قیمتی ثبت نشده است.";
+}
+
+async function editPrice(id,oldPrice,oldDiscount){
+  const price=prompt("قیمت جدید به تومان:",oldPrice);
+  if(price===null)return;
+  if(price.trim()==="" || !Number.isFinite(Number(price)) || Number(price)<0){
+    alert("قیمت واردشده معتبر نیست.");return;
+  }
+
+  const discount=prompt("تخفیف جدید به تومان:",oldDiscount);
+  if(discount===null)return;
+  if(discount.trim()==="" || !Number.isFinite(Number(discount)) || Number(discount)<0){
+    alert("مبلغ تخفیف معتبر نیست.");return;
+  }
+
+  const {error}=await db.from("prices").update({
+    price:Number(price),discount:Number(discount)
+  }).eq("id",id);
+
+  if(error){alert("خطا: "+error.message);return;}
+  alert("قیمت ویرایش شد.");
+  await loadPrices();
+  await loadAdminPrices();
+}
+
+async function deleteRecord(table,id){
+  if(!confirm("از حذف این مورد مطمئنی؟"))return;
+
+  const {error}=await db.from(table).delete().eq("id",id);
+  if(error){alert("خطا: "+error.message);return;}
+
+  alert("حذف انجام شد.");
+  await loadAdminData();
+  await loadPrices();
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+  if(event==="SIGNED_OUT") setAdmin(false);
+});
+
 loadPrices();
+checkAdmin();
 </script>
 </body>
 </html>
