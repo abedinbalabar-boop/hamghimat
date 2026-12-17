@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>هم‌قیمت | مقایسه هوشمند قیمت‌ها</title>
+<style>
+:root{--green:#087c54;--dark:#123d35;--ink:#172033;--muted:#657184;--bg:#f4f6fa;--line:#e4e9ef}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial;line-height:1.7}
+header{background:var(--dark);color:white;padding:22px 15px;text-align:center}
+header h1{margin:0 0 7px;font-size:28px}header p{margin:0;color:#d6e8df}
+main{max-width:980px;margin:22px auto;padding:0 14px}
+button{border:0;border-radius:9px;padding:11px 15px;background:var(--green);color:white;cursor:pointer;font-family:inherit;margin:4px}
+button:disabled{opacity:.55;cursor:not-allowed}.secondary{background:#526174}.danger{background:#b83232}.light{background:#e8f4ee;color:var(--green)}
+input,select,textarea{width:100%;padding:12px;border:1px solid #dce2e8;border-radius:9px;font:inherit;margin:6px 0 12px;background:white}
+textarea{min-height:85px;resize:vertical}
+label{font-size:13px;color:#465367}
+.card{background:white;border-radius:13px;padding:17px;margin:13px 0;box-shadow:0 3px 12px #1720330b}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.price{font-size:22px;color:var(--green);font-weight:bold;margin:8px 0}
+.info{font-size:13px;color:var(--muted);line-height:2}
+.status{background:white;padding:13px;border-radius:10px;margin:12px 0;font-size:13px}
+.empty{text-align:center;background:white;padding:25px;border-radius:12px;color:var(--muted);line-height:2}
+.hidden{display:none!important}.tag{display:inline-block;background:#e6f5ee;color:var(--green);padding:4px 9px;border-radius:7px;font-size:12px;margin:3px}
+footer{text-align:center;padding:25px;color:#8993a2;font-size:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}.tabs button{background:#e8edf1;color:#344054}.tabs button.active{background:var(--green);color:white}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:17px;margin:5px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rating{color:#d18b00;font-weight:bold}
+.small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+<h1>هم‌قیمت</h1>
+<p>مقایسه قیمت کالاها در فروشگاه‌های آذربایجان غربی</p>
+<div class="tabs" style="justify-content:center">
+<button id="loginButton" class="secondary" onclick="showAuth()">ورود / ثبت‌نام</button>
+<button id="logoutButton" class="hidden secondary" onclick="logout()">خروج</button>
+</div>
+<div id="accountStatus" class="small" style="color:#d6e8df"></div>
+</header>
+
+<main>
+<div class="card">
+<h2>جست‌وجوی کالا</h2>
+<input id="search" placeholder="نام محصول، برند، دسته‌بندی یا فروشگاه را جست‌وجو کن...">
+<div class="row">
+<div id="status" class="info">در حال اتصال...</div>
+<button class="secondary" onclick="loadPrices()">بروزرسانی</button>
+</div>
+</div>
+
+<section id="authPanel" class="card hidden">
+<h2>حساب کاربری</h2>
+<p class="info">برای ثبت هشدار قیمت و نظر، وارد حساب کاربری شو یا ثبت‌نام کن.</p>
+<form id="authForm">
+<label>ایمیل</label><input id="authEmail" type="email" required placeholder="ایمیل">
+<label>رمز عبور</label><input id="authPassword" type="password" minlength="6" required placeholder="حداقل ۶ کاراکتر">
+<div class="row">
+<button type="submit">ورود</button>
+<button type="button" class="secondary" onclick="signUp()">ساخت حساب</button>
+<button type="button" class="light" onclick="forgotPassword()">فراموشی رمز</button>
+</div>
+</form>
+<div id="authMessage" class="info"></div>
+</section>
+
+<section id="resetPanel" class="card hidden">
+<h2>تعیین رمز جدید</h2>
+<form id="resetForm">
+<input id="newPassword" type="password" minlength="6" required placeholder="رمز جدید">
+<input id="confirmPassword" type="password" minlength="6" required placeholder="تکرار رمز جدید">
+<button type="submit">ذخیره رمز جدید</button>
+</form>
+<div id="resetMessage" class="info"></div>
+</section>
+
+<div id="results"></div>
+
+<section id="userPanel" class="card hidden">
+<h2>حساب من</h2>
+<p class="info">هشدارهای قیمت ثبت‌شده برای حساب تو</p>
+<div id="myAlerts" class="info">برای نمایش هشدارها وارد حساب شو.</div>
+</section>
+
+<section id="adminPanel" class="hidden">
+<div class="card">
+<h2>پنل مدیریت هم‌قیمت</h2>
+<p class="info">مدیریت فروشگاه‌ها، محصولات و قیمت‌ها</p>
+</div>
+<div class="card">
+<h2>ثبت فروشگاه جدید</h2>
+<form id="storeForm">
+<input id="storeName" required placeholder="نام فروشگاه">
+<input id="storeProvince" value="آذربایجان غربی" placeholder="استان">
+<input id="storeCity" required placeholder="شهر">
+<input id="storeAddress" placeholder="آدرس فروشگاه">
+<input id="storePhone" placeholder="شماره تماس">
+<button type="submit">ثبت فروشگاه</button>
+</form><div id="storesList" class="info"></div>
+</div>
+<div class="card">
+<h2>ثبت محصول جدید</h2>
+<form id="productForm">
+<label>نام محصول</label><input id="productName" required placeholder="مثلاً فشارسنج دیجیتال">
+<label>برند</label><input id="productBrand" placeholder="برند سازنده">
+<label>دسته‌بندی</label>
+<select id="productCategory" required>
+<option value="">انتخاب دسته‌بندی</option>
+<option>مواد غذایی</option><option>پوشاک و کفش</option><option>آرایشی و بهداشتی</option>
+<option>لوازم خانگی و دیجیتال</option><option>آرایشگاه و زیبایی</option><option>مبلمان و دکور</option>
+<option>ابزار و مصالح</option><option>سلامت و مراقبت</option><option>خودرو و لوازم</option>
+<option>کودک و سرگرمی</option><option>خدمات روزمره</option>
+<optgroup label="فروشگاه‌های لوازم و تجهیزات پزشکی">
+<option>تجهیزات پزشکی خانگی</option><option>فشارسنج و دستگاه قند خون</option>
+<option>تب‌سنج و پالس‌اکسی‌متر</option><option>ویلچر و توان‌بخشی</option>
+<option>تخت بیمارستانی و تشک طبی</option><option>لوازم مصرفی پزشکی</option>
+<option>تجهیزات تخصصی کلینیکی</option>
+</optgroup>
+</select>
+<label>مدل محصول (اختیاری)</label><input id="productModel" placeholder="مدل یا کد محصول">
+<label>گارانتی / خدمات پس از فروش</label><input id="productWarranty" placeholder="مثلاً ۱۲ ماه گارانتی">
+<label>وضعیت موجودی</label>
+<select id="productStock"><option value="unknown">اعلام نشده</option><option value="in_stock">موجود</option><option value="out_of_stock">ناموجود</option><option value="preorder">پیش‌فروش</option></select>
+<button type="submit">ثبت محصول</button>
+</form><p class="info">برای تجهیزات پزشکی، دسته‌بندی تخصصی، مدل، گارانتی و وضعیت موجودی هم ثبت می‌شود. اطلاعات این بخش صرفاً مشخصات فروش کالا است و جایگزین نظر تخصصی پزشکی نیست.</p>
+<div id="productsList" class="info"></div>
+</div>
+<div class="card">
+<h2>ثبت قیمت و شرایط فروش</h2>
+<form id="priceForm">
+<label>فروشگاه</label><select id="priceStore" required></select>
+<label>محصول</label><select id="priceProduct" required></select>
+<label>قیمت به تومان</label><input id="priceValue" type="number" min="0" required>
+<label>مبلغ تخفیف به تومان</label><input id="discountValue" type="number" min="0" value="0">
+<label>روش پرداخت</label><input id="paymentType" placeholder="نقدی یا اقساطی">
+<label>شرایط فروش</label><textarea id="paymentTerms" placeholder="مثلاً پیش‌پرداخت و تعداد اقساط (در صورت وجود)"></textarea>
+<label>پایان تخفیف</label><input id="discountEndsAt" type="datetime-local">
+<button type="submit">ثبت قیمت</button>
+</form>
+</div>
+<div class="card"><h2>قیمت‌های ثبت‌شده</h2><div id="adminPrices"></div></div>
+</section>
+
+<section class="card">
+<h2>فروشگاه‌ها و اشتراک</h2>
+<p class="info">اشتراک فروشندگان و امکانات تبلیغاتی در مرحله بعد، پس از ساخت مالکیت فروشگاه و اتصال امن درگاه پرداخت فعال می‌شود. در حال حاضر هیچ پرداختی از این صفحه انجام نمی‌شود.</p>
+</section>
+</main>
+<footer>هم‌قیمت | مقایسه هوشمند قیمت‌ها</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://owgmuqyzmupzpneligou.supabase.co";
+const SUPABASE_KEY = "sb_publishable_pgn-hEBLaqowPutLzJjArg_B-3P2D05";
+const SITE_URL = "https://abedinbalabar-boop.github.io/hamghimat/";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+  auth:{flowType:"implicit",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
+});
+const $=id=>document.getElementById(id);
+let allPrices=[],currentUser=null,isAdmin=false;
+
+function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function money(v){return Number(v||0).toLocaleString("fa-IR")+" تومان";}
+function showAuth(){$("authPanel").classList.remove("hidden");$("authPanel").scrollIntoView({behavior:"smooth"});}
+function hideAuth(){$("authPanel").classList.add("hidden");}
+function showReset(){$("resetPanel").classList.remove("hidden");$("authPanel").classList.add("hidden");}
+function discountEnd(v){if(!v)return "";const d=new Date(v);return Number.isNaN(d.getTime())?"":d.toLocaleString("fa-IR");}
+
+async function loadPrices(){
+ $("status").textContent="در حال دریافت قیمت‌ها...";
+ const {data,error}=await db.from("prices").select("id,price,discount,payment_type,payment_terms,discount_ends_at,is_active,created_at,stores(id,name,province,city),products(id,name,category,brand,model,warranty,stock_status)").order("created_at",{ascending:false});
+ if(error){$("status").textContent="خطا در دریافت قیمت‌ها: "+error.message;return;}
+ allPrices=data||[];$("status").textContent="تعداد قیمت‌های ثبت‌شده: "+allPrices.length.toLocaleString("fa-IR");renderPrices();
+}
+function renderPrices(){
+ const q=$("search").value.trim().toLowerCase();
+ const filtered=allPrices.filter(x=>{const p=x.products||{},s=x.stores||{};return [p.name,p.brand,p.category,p.model,p.warranty,s.name,s.city,s.province].join(" ").toLowerCase().includes(q)&&x.is_active!==false;});
+ if(!filtered.length){$("results").innerHTML='<div class="empty">هنوز قیمتی برای نمایش ثبت نشده است.</div>';return;}
+ $("results").innerHTML=filtered.map(x=>{
+  const p=x.products||{},s=x.stores||{},discount=Number(x.discount||0),finalPrice=Math.max(0,Number(x.price||0)-discount);
+  const reviewStars="برای دیدن و ثبت نظر فروشگاه، بخش امتیازدهی را باز کن.";
+  return `<article class="card">
+   <div class="row"><h3>${safe(p.name||"محصول بدون نام")}</h3><span class="tag">${safe(p.category||"بدون دسته‌بندی")}</span></div>
+   <div class="price">${money(finalPrice)}</div>
+   ${discount>0?`<div class="info">قیمت قبل از تخفیف: <s>${money(x.price)}</s> | تخفیف: ${money(discount)}</div>`:""}
+   <div class="info">برند: ${safe(p.brand||"ثبت نشده")}<br>${p.model?`مدل: ${safe(p.model)}<br>`:""}${p.warranty?`گارانتی: ${safe(p.warranty)}<br>`:""}${p.stock_status?`موجودی: ${safe(({in_stock:"موجود",out_of_stock:"ناموجود",preorder:"پیش‌فروش",unknown:"اعلام نشده"})[p.stock_status]||p.stock_status)}<br>`:""}فروشگاه: ${safe(s.name||"نامشخص")}<br>شهر: ${safe(s.city||"نامشخص")}<br>روش پرداخت: ${safe(x.payment_type||"ثبت نشده")}<br>شرایط فروش: ${safe(x.payment_terms||"ثبت نشده")}<br>${x.discount_ends_at?`پایان تخفیف: ${safe(discountEnd(x.discount_ends_at))}<br>`:""}</div>
+   <div class="row"><button onclick="createAlert('${p.id}','${safe(p.name||"محصول")}')">هشدار قیمت</button><button class="secondary" onclick="showReviews('${s.id}','${safe(s.name||"فروشگاه")}')">امتیاز و نظر فروشگاه</button></div>
+   <div id="review-${s.id}" class="hidden"></div>
+  </article>`;
+ }).join("");
+}
+$("search").addEventListener("input",renderPrices);
+
+async function signUp(){
+ const email=$("authEmail").value.trim(),password=$("authPassword").value;
+ if(!email||password.length<6){$("authMessage").textContent="ایمیل معتبر و رمز حداقل ۶ کاراکتری وارد کن.";return;}
+ $("authMessage").textContent="در حال ساخت حساب...";
+ const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:SITE_URL}});
+ $("authMessage").textContent=error?"خطا: "+error.message:(data.session?"حساب ساخته شد و وارد شدی.":"حساب ساخته شد؛ ایمیلت را برای تأیید بررسی کن.");
+ if(data.session)await refreshAuth();
+}
+$("authForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("authMessage").textContent="در حال ورود...";
+ const {error}=await db.auth.signInWithPassword({email:$("authEmail").value.trim(),password:$("authPassword").value});
+ if(error){$("authMessage").textContent="ورود ناموفق: "+error.message;return;}
+ $("authMessage").textContent="ورود موفق بود.";await refreshAuth();hideAuth();
+});
+async function forgotPassword(){
+ const email=$("authEmail").value.trim();if(!email){$("authMessage").textContent="ابتدا ایمیل را وارد کن.";return;}
+ $("authMessage").textContent="در حال ارسال ایمیل بازیابی...";
+ const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:SITE_URL});
+ $("authMessage").textContent=error?"خطا: "+error.message:"اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی ارسال می‌شود.";
+}
+$("resetForm").addEventListener("submit",async e=>{
+ e.preventDefault();const p=$("newPassword").value,c=$("confirmPassword").value;
+ if(p.length<6||p!==c){$("resetMessage").textContent="رمزها باید یکسان و حداقل ۶ کاراکتر باشند.";return;}
+ const {error}=await db.auth.updateUser({password:p});
+ $("resetMessage").textContent=error?"خطا: "+error.message:"رمز با موفقیت تغییر کرد.";
+ if(!error)$("resetForm").reset();
+});
+async function refreshAuth(){
+ const {data:{user}}=await db.auth.getUser();currentUser=user||null;
+ $("loginButton").classList.toggle("hidden",!!currentUser);$("logoutButton").classList.toggle("hidden",!currentUser);
+ $("accountStatus").textContent=currentUser?"واردشده: "+currentUser.email:"برای امکانات حساب کاربری وارد شو.";
+ $("userPanel").classList.toggle("hidden",!currentUser);
+ if(currentUser){await checkAdmin();await loadMyAlerts();}else{$("adminPanel").classList.add("hidden");isAdmin=false;}
+}
+async function checkAdmin(){
+ if(!currentUser){setAdmin(false);return;}
+ const {data,error}=await db.from("admins").select("user_id").eq("user_id",currentUser.id).maybeSingle();
+ if(error){setAdmin(false);return;}
+ isAdmin=!!data;setAdmin(isAdmin);if(isAdmin)await loadAdminData();
+}
+function setAdmin(v){$("adminPanel").classList.toggle("hidden",!v);}
+async function logout(){await db.auth.signOut();await refreshAuth();$("authMessage").textContent="از حساب خارج شدی.";}
+
+async function createAlert(productId,productName){
+ if(!currentUser){showAuth();$("authMessage").textContent="برای ثبت هشدار ابتدا وارد حساب کاربری شو.";return;}
+ const value=prompt("وقتی قیمت "+productName+" به چند تومان رسید هشدار بده؟");
+ if(value===null)return;
+ const target=Number(value);
+ if(!Number.isFinite(target)||target<=0){alert("قیمت هدف معتبر نیست.");return;}
+ const {error}=await db.from("price_alerts").insert({user_id:currentUser.id,product_id:productId,target_price:target});
+ if(error){alert("ثبت هشدار ناموفق بود: "+error.message);return;}
+ alert("هشدار قیمت ثبت شد.");await loadMyAlerts();
+}
+async function loadMyAlerts(){
+ if(!currentUser)return;
+ const {data,error}=await db.from("price_alerts").select("id,target_price,is_active,products(name)").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+ if(error){$("myAlerts").textContent="خطا در دریافت هشدارها: "+error.message;return;}
+ $("myAlerts").innerHTML=(data||[]).map(a=>`<div class="card">${safe(a.products?.name||"محصول")} — قیمت هدف: ${money(a.target_price)} — ${a.is_active?"فعال":"غیرفعال"} <button class="danger" onclick="deleteAlert('${a.id}')">حذف</button></div>`).join("")||"هنوز هشداری ثبت نکرده‌ای.";
+}
+async function deleteAlert(id){
+ const {error}=await db.from("price_alerts").delete().eq("id",id);
+ if(error){alert("خطا: "+error.message);return;}await loadMyAlerts();
+}
+async function showReviews(storeId,storeName){
+ const target=$("review-"+storeId);target.classList.toggle("hidden");
+ if(target.classList.contains("hidden"))return;
+ const {data,error}=await db.from("store_reviews").select("rating,comment,created_at").eq("store_id",storeId).order("created_at",{ascending:false}).limit(20);
+ if(error){target.innerHTML='<p class="info">خطا در دریافت نظرات: '+safe(error.message)+'</p>';return;}
+ const avg=data?.length?(data.reduce((a,b)=>a+b.rating,0)/data.length).toFixed(1):"بدون امتیاز";
+ target.innerHTML=`<hr><h3>نظرات ${safe(storeName)}</h3><p class="rating">★ ${avg} از ۵ (${(data||[]).length} نظر)</p>`+
+ (data||[]).map(r=>`<div class="info">★ ${r.rating} — ${safe(r.comment||"بدون متن")}</div>`).join("")+
+ (currentUser?`<form onsubmit="submitReview(event,'${storeId}')"><label>امتیاز</label><select name="rating" required><option value="5">۵ ستاره</option><option value="4">۴ ستاره</option><option value="3">۳ ستاره</option><option value="2">۲ ستاره</option><option value="1">۱ ستاره</option></select><textarea name="comment" maxlength="1000" placeholder="تجربه‌ات از فروشگاه (اختیاری)"></textarea><button type="submit">ثبت نظر</button></form>`:'<p class="info">برای ثبت نظر وارد حساب کاربری شو.</p>');
+}
+async function submitReview(e,storeId){
+ e.preventDefault();if(!currentUser){showAuth();return;}
+ const f=e.target;const rating=Number(f.rating.value),comment=f.comment.value.trim();
+ const {error}=await db.from("store_reviews").upsert({user_id:currentUser.id,store_id:storeId,rating,comment:comment||null,verified_purchase:false},{onConflict:"user_id,store_id"});
+ if(error){alert("ثبت نظر ناموفق بود: "+error.message);return;}
+ alert("نظر ثبت شد.");await showReviews(storeId,"فروشگاه");
+}
+
+async function loadStores(){
+ const {data,error}=await db.from("stores").select("*").order("name");
+ if(error){$("storesList").textContent=error.message;return;}
+ $("storesList").innerHTML=(data||[]).map(s=>`<div>${safe(s.name)} - ${safe(s.city)} <button class="danger" onclick="deleteRecord('stores','${s.id}')">حذف</button></div>`).join("")||"هنوز فروشگاهی ثبت نشده است.";
+ $("priceStore").innerHTML=(data||[]).map(s=>`<option value="${s.id}">${safe(s.name)} - ${safe(s.city)}</option>`).join("");
+}
+async function loadProducts(){
+ const {data,error}=await db.from("products").select("*").order("name");
+ if(error){$("productsList").textContent=error.message;return;}
+ $("productsList").innerHTML=(data||[]).map(p=>`<div>${safe(p.name)} — ${safe(p.category||"بدون دسته‌بندی")} ${safe(p.brand||"")} ${p.model?` — مدل ${safe(p.model)}`:""} <button class="danger" onclick="deleteRecord('products','${p.id}')">حذف</button></div>`).join("")||"هنوز محصولی ثبت نشده است.";
+ $("priceProduct").innerHTML=(data||[]).map(p=>`<option value="${p.id}">${safe(p.name)} - ${safe(p.brand||"")}</option>`).join("");
+}
+$("storeForm").addEventListener("submit",async e=>{
+ e.preventDefault();const {error}=await db.from("stores").insert({name:$("storeName").value.trim(),province:$("storeProvince").value.trim(),city:$("storeCity").value.trim(),address:$("storeAddress").value.trim()||null,phone:$("storePhone").value.trim()||null});
+ if(error){alert("خطا: "+error.message);return;}e.target.reset();$("storeProvince").value="آذربایجان غربی";alert("فروشگاه ثبت شد.");await loadStores();
+});
+$("productForm").addEventListener("submit",async e=>{
+ e.preventDefault();const {error}=await db.from("products").insert({
+  name:$("productName").value.trim(),
+  brand:$("productBrand").value.trim()||null,
+  category:$("productCategory").value.trim()||null,
+  model:$("productModel").value.trim()||null,
+  warranty:$("productWarranty").value.trim()||null,
+  stock_status:$("productStock").value
+ });
+ if(error){alert("خطا: "+error.message);return;}e.target.reset();$("productStock").value="unknown";alert("محصول ثبت شد.");await loadProducts();
+});
+$("priceForm").addEventListener("submit",async e=>{
+ e.preventDefault();const end=$("discountEndsAt").value;
+ const {error}=await db.from("prices").insert({store_id:$("priceStore").value,product_id:$("priceProduct").value,price:Number($("priceValue").value),discount:Number($("discountValue").value||0),payment_type:$("paymentType").value.trim()||"نقدی",payment_terms:$("paymentTerms").value.trim()||null,discount_ends_at:end?new Date(end).toISOString():null});
+ if(error){alert("خطا: "+error.message);return;}e.target.reset();$("discountValue").value="0";alert("قیمت ثبت شد.");await loadPrices();await loadAdminPrices();
+});
+async function loadAdminPrices(){
+ const {data,error}=await db.from("prices").select("id,price,discount,stores(name),products(name)").order("created_at",{ascending:false});
+ if(error){$("adminPrices").textContent=error.message;return;}
+ $("adminPrices").innerHTML=(data||[]).map(p=>`<div class="card"><b>${safe(p.products?.name)}</b><br>${safe(p.stores?.name)} - ${money(p.price)} <button onclick="editPrice('${p.id}',${Number(p.price)},${Number(p.discount||0)})">ویرایش</button><button class="danger" onclick="deleteRecord('prices','${p.id}')">حذف</button></div>`).join("")||"قیمتی ثبت نشده است.";
+}
+async function editPrice(id,oldPrice,oldDiscount){
+ const price=prompt("قیمت جدید به تومان:",oldPrice);if(price===null)return;
+ const discount=prompt("تخفیف جدید به تومان:",oldDiscount);if(discount===null)return;
+ if(!Number.isFinite(Number(price))||Number(price)<0||!Number.isFinite(Number(discount))||Number(discount)<0){alert("مقادیر معتبر نیستند.");return;}
+ const {error}=await db.from("prices").update({price:Number(price),discount:Number(discount)}).eq("id",id);
+ if(error){alert("خطا: "+error.message);return;}await loadPrices();await loadAdminPrices();
+}
+async function deleteRecord(table,id){
+ if(!confirm("از حذف این مورد مطمئنی؟"))return;
+ const {error}=await db.from(table).delete().eq("id",id);
+ if(error){alert("خطا: "+error.message);return;}await loadAdminData();await loadPrices();
+}
+async function loadAdminData(){await Promise.all([loadStores(),loadProducts(),loadAdminPrices()]);}
+
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="PASSWORD_RECOVERY")showReset();
+ if(event==="SIGNED_OUT"){currentUser=null;setAdmin(false);$("userPanel").classList.add("hidden");}
+});
+loadPrices();
+refreshAuth();
+</script>
+</body>
+</html>
