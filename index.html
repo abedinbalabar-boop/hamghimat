@@ -293,76 +293,31 @@ async function submitReview(e,storeId){
 
 async function loadStores(){
  const {data,error}=await db.from("stores").select("*").order("name");
- if(error){$("storesList").textContent=error.message;return;}
- $("storesList").innerHTML=(data||[]).map(s=>`<div>${safe(s.name)} - ${safe(s.city)} <button class="danger" onclick="deleteRecord('stores','${s.id}')">حذف</button></div>`).join("")||"هنوز فروشگاهی ثبت نشده است.";
- $("priceStore").innerHTML=(data||[]).map(s=>`<option value="${s.id}">${safe(s.name)} - ${safe(s.city)}</option>`).join("");
+ if(error){$("storesList").textContent="خطا: "+error.message;return;}
+ const labels={pending:"در انتظار تأیید",approved:"تأیید شده",rejected:"رد شده",suspended:"تعلیق شده"};
+ $("storesList").innerHTML=(data||[]).map(s=>{
+  const status=s.approval_status||"pending";
+  return `<div class="card">
+   <h3>${safe(s.name)}</h3>
+   <div class="info">شهر: ${safe(s.city)}<br>استان: ${safe(s.province||"ثبت نشده")}<br>آدرس: ${safe(s.address||"ثبت نشده")}<br>تلفن: ${safe(s.phone||"ثبت نشده")}<br>وضعیت: <b>${safe(labels[status]||status)}</b></div>
+   <button onclick="updateStoreStatus('${s.id}','approved')">تأیید</button>
+   <button class="secondary" onclick="updateStoreStatus('${s.id}','rejected')">رد</button>
+   <button class="secondary" onclick="updateStoreStatus('${s.id}','suspended')">تعلیق</button>
+   <button class="light" onclick="editStore('${s.id}')">ویرایش</button>
+   <button class="danger" onclick="deleteRecord('stores','${s.id}')">حذف</button>
+  </div>`;
+ }).join("")||"هنوز فروشگاهی ثبت نشده است.";
+ $("priceStore").innerHTML=(data||[]).filter(s=>(s.approval_status||"pending")==="approved").map(s=>`<option value="${s.id}">${safe(s.name)} - ${safe(s.city)}</option>`).join("");
+ if(!$("priceStore").options.length){$("priceStore").innerHTML='<option value="">ابتدا یک فروشگاه را تأیید کن</option>';}
 }
-async function loadProducts(){
- const {data,error}=await db.from("products").select("*").order("name");
- if(error){$("productsList").textContent=error.message;return;}
- $("productsList").innerHTML=(data||[]).map(p=>`<div>${safe(p.name)} — ${safe(p.category||"بدون دسته‌بندی")} ${safe(p.brand||"")} ${p.model?` — مدل ${safe(p.model)}`:""} <button class="danger" onclick="deleteRecord('products','${p.id}')">حذف</button></div>`).join("")||"هنوز محصولی ثبت نشده است.";
- $("priceProduct").innerHTML=(data||[]).map(p=>`<option value="${p.id}">${safe(p.name)} - ${safe(p.brand||"")}</option>`).join("");
+async function updateStoreStatus(id,status){
+ const allowed=["approved","rejected","suspended"];
+ if(!allowed.includes(status)){alert("وضعیت انتخاب‌شده معتبر نیست.");return;}
+ const {error}=await db.from("stores").update({approval_status:status}).eq("id",id);
+ if(error){alert("تغییر وضعیت انجام نشد: "+error.message);return;}
+ alert("وضعیت فروشگاه تغییر کرد.");
+ await loadStores();
 }
-$("storeForm").addEventListener("submit",async e=>{
- e.preventDefault();const {error}=await db.from("stores").insert({name:$("storeName").value.trim(),province:$("storeProvince").value.trim(),city:$("storeCity").value.trim(),address:$("storeAddress").value.trim()||null,phone:$("storePhone").value.trim()||null});
- if(error){alert("خطا: "+error.message);return;}e.target.reset();$("storeProvince").value="آذربایجان غربی";alert("فروشگاه ثبت شد.");await loadStores();
-});
-$("productForm").addEventListener("submit",async e=>{
- e.preventDefault();const {error}=await db.from("products").insert({
-  name:$("productName").value.trim(),
-  brand:$("productBrand").value.trim()||null,
-  category:$("productCategory").value.trim()||null,
-  model:$("productModel").value.trim()||null,
-  warranty:$("productWarranty").value.trim()||null,
-  stock_status:$("productStock").value
- });
- if(error){alert("خطا: "+error.message);return;}e.target.reset();$("productStock").value="unknown";alert("محصول ثبت شد.");await loadProducts();
-});
-$("priceForm").addEventListener("submit",async e=>{
- e.preventDefault();const end=$("discountEndsAt").value;
- const {error}=await db.from("prices").insert({store_id:$("priceStore").value,product_id:$("priceProduct").value,price:Number($("priceValue").value),discount:Number($("discountValue").value||0),payment_type:$("paymentType").value.trim()||"نقدی",payment_terms:$("paymentTerms").value.trim()||null,discount_ends_at:end?new Date(end).toISOString():null});
- if(error){alert("خطا: "+error.message);return;}e.target.reset();$("discountValue").value="0";alert("قیمت ثبت شد.");await loadPrices();await loadAdminPrices();
-});
-async function loadAdminPrices(){
- const {data,error}=await db.from("prices").select("id,price,discount,stores(name),products(name)").order("created_at",{ascending:false});
- if(error){$("adminPrices").textContent=error.message;return;}
- $("adminPrices").innerHTML=(data||[]).map(p=>`<div class="card"><b>${safe(p.products?.name)}</b><br>${safe(p.stores?.name)} - ${money(p.price)} <button onclick="editPrice('${p.id}',${Number(p.price)},${Number(p.discount||0)})">ویرایش</button><button class="danger" onclick="deleteRecord('prices','${p.id}')">حذف</button></div>`).join("")||"قیمتی ثبت نشده است.";
-}
-async function editPrice(id,oldPrice,oldDiscount){
- const price=prompt("قیمت جدید به تومان:",oldPrice);if(price===null)return;
- const discount=prompt("تخفیف جدید به تومان:",oldDiscount);if(discount===null)return;
- if(!Number.isFinite(Number(price))||Number(price)<0||!Number.isFinite(Number(discount))||Number(discount)<0){alert("مقادیر معتبر نیستند.");return;}
- const {error}=await db.from("prices").update({price:Number(price),discount:Number(discount)}).eq("id",id);
- if(error){alert("خطا: "+error.message);return;}await loadPrices();await loadAdminPrices();
-}
-async function deleteRecord(table,id){
- if(!confirm("از حذف این مورد مطمئنی؟"))return;
- const {error}=await db.from(table).delete().eq("id",id);
- if(error){alert("خطا: "+error.message);return;}await loadAdminData();await loadPrices();
-}
-async function loadAdminData(){await Promise.all([loadStores(),loadProducts(),loadAdminPrices()]);}
-
-db.auth.onAuthStateChange((event,session)=>{
- if(event==="PASSWORD_RECOVERY"){
-  localStorage.removeItem(RECOVERY_PENDING_KEY);
-  showReset("لینک بازیابی تأیید شد. رمز جدید را در دو کادر وارد کن.");
- }
- if(event==="SIGNED_OUT"){
-  currentUser=null;setAdmin(false);$("userPanel").classList.add("hidden");
- }
-});
-
-// اگر مرورگر پس از بازگشت از ایمیل، نشست بازیابی را از قبل ساخته باشد، فرم را نمایش بده.
-(async()=>{
- const recoveryPending=localStorage.getItem(RECOVERY_PENDING_KEY)==="1";
- const {data,error}=await db.auth.getSession();
- if(!error && data.session && (recoveryPending || location.search.includes("code=") || location.hash.includes("type=recovery"))){
-  localStorage.removeItem(RECOVERY_PENDING_KEY);
-  showReset("نشست بازیابی شناسایی شد. رمز جدید را وارد کن.");
- }
-})();
-loadPrices();
-refreshAuth();
-</script>
-</body>
-</html>
+async function editStore(id){
+ const {data:s,error}=await db.from("stores").select("*").eq("id",id).single();
+ if(error||!s){alert("دریافت اطلاعات فروش
