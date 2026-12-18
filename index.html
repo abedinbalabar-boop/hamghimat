@@ -157,6 +157,7 @@ h2{font-size:19px;margin:0 0 10px}h3{font-size:17px;margin:5px 0}
 const SUPABASE_URL = "https://owgmuqyzmupzpneligou.supabase.co";
 const SUPABASE_KEY = "sb_publishable_pgn-hEBLaqowPutLzJjArg_B-3P2D05";
 const SITE_URL = "https://abedinbalabar-boop.github.io/hamghimat/";
+const RECOVERY_PENDING_KEY = "hamghimat_password_recovery_pending";
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
@@ -217,7 +218,9 @@ $("authForm").addEventListener("submit",async e=>{
 async function forgotPassword(){
  const email=$("authEmail").value.trim();if(!email){$("authMessage").textContent="ابتدا ایمیل را وارد کن.";return;}
  $("authMessage").textContent="در حال ارسال ایمیل بازیابی...";
+ localStorage.setItem(RECOVERY_PENDING_KEY,"1");
  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:SITE_URL});
+ if(error)localStorage.removeItem(RECOVERY_PENDING_KEY);
  $("authMessage").textContent=error?"خطا: "+error.message:"درخواست بازیابی ارسال شد. ایمیلت را باز کن و لینک را با همین مرورگر باز کن. پس از باز شدن فرم، رمز جدید را ثبت کن.";
 }
 $("resetForm").addEventListener("submit",async e=>{
@@ -341,6 +344,7 @@ async function loadAdminData(){await Promise.all([loadStores(),loadProducts(),lo
 
 db.auth.onAuthStateChange((event,session)=>{
  if(event==="PASSWORD_RECOVERY"){
+  localStorage.removeItem(RECOVERY_PENDING_KEY);
   showReset("لینک بازیابی تأیید شد. رمز جدید را در دو کادر وارد کن.");
  }
  if(event==="SIGNED_OUT"){
@@ -350,8 +354,10 @@ db.auth.onAuthStateChange((event,session)=>{
 
 // اگر مرورگر پس از بازگشت از ایمیل، نشست بازیابی را از قبل ساخته باشد، فرم را نمایش بده.
 (async()=>{
+ const recoveryPending=localStorage.getItem(RECOVERY_PENDING_KEY)==="1";
  const {data,error}=await db.auth.getSession();
- if(!error && data.session && (location.search.includes("code=") || location.hash.includes("type=recovery"))){
+ if(!error && data.session && (recoveryPending || location.search.includes("code=") || location.hash.includes("type=recovery"))){
+  localStorage.removeItem(RECOVERY_PENDING_KEY);
   showReset("نشست بازیابی شناسایی شد. رمز جدید را وارد کن.");
  }
 })();
