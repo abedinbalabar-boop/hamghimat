@@ -158,7 +158,7 @@ const SUPABASE_URL = "https://owgmuqyzmupzpneligou.supabase.co";
 const SUPABASE_KEY = "sb_publishable_pgn-hEBLaqowPutLzJjArg_B-3P2D05";
 const SITE_URL = "https://abedinbalabar-boop.github.io/hamghimat/";
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-  auth:{flowType:"implicit",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
+  auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
 const $=id=>document.getElementById(id);
 let allPrices=[],currentUser=null,isAdmin=false;
@@ -167,7 +167,12 @@ function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&
 function money(v){return Number(v||0).toLocaleString("fa-IR")+" تومان";}
 function showAuth(){$("authPanel").classList.remove("hidden");$("authPanel").scrollIntoView({behavior:"smooth"});}
 function hideAuth(){$("authPanel").classList.add("hidden");}
-function showReset(){$("resetPanel").classList.remove("hidden");$("authPanel").classList.add("hidden");}
+function showReset(message=""){
+ $("resetPanel").classList.remove("hidden");
+ $("authPanel").classList.add("hidden");
+ if(message)$("resetMessage").textContent=message;
+ $("resetPanel").scrollIntoView({behavior:"smooth"});
+}
 function discountEnd(v){if(!v)return "";const d=new Date(v);return Number.isNaN(d.getTime())?"":d.toLocaleString("fa-IR");}
 
 async function loadPrices(){
@@ -213,14 +218,21 @@ async function forgotPassword(){
  const email=$("authEmail").value.trim();if(!email){$("authMessage").textContent="ابتدا ایمیل را وارد کن.";return;}
  $("authMessage").textContent="در حال ارسال ایمیل بازیابی...";
  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:SITE_URL});
- $("authMessage").textContent=error?"خطا: "+error.message:"اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی ارسال می‌شود.";
+ $("authMessage").textContent=error?"خطا: "+error.message:"درخواست بازیابی ارسال شد. ایمیلت را باز کن و لینک را با همین مرورگر باز کن. پس از باز شدن فرم، رمز جدید را ثبت کن.";
 }
 $("resetForm").addEventListener("submit",async e=>{
  e.preventDefault();const p=$("newPassword").value,c=$("confirmPassword").value;
  if(p.length<6||p!==c){$("resetMessage").textContent="رمزها باید یکسان و حداقل ۶ کاراکتر باشند.";return;}
+ $("resetMessage").textContent="در حال بررسی نشست بازیابی...";
+ const {data:sessionData,error:sessionError}=await db.auth.getSession();
+ if(sessionError||!sessionData.session){
+  $("resetMessage").textContent="نشست بازیابی معتبر پیدا نشد یا لینک منقضی شده است. از بخش ورود، دوباره درخواست فراموشی رمز بده و لینک تازه را باز کن.";
+  return;
+ }
+ $("resetMessage").textContent="در حال ذخیره رمز جدید...";
  const {error}=await db.auth.updateUser({password:p});
- $("resetMessage").textContent=error?"خطا: "+error.message:"رمز با موفقیت تغییر کرد.";
- if(!error)$("resetForm").reset();
+ $("resetMessage").textContent=error?"تغییر رمز انجام نشد: "+error.message:"رمز با موفقیت تغییر کرد. اکنون می‌توانی با رمز جدید وارد شوی.";
+ if(!error){$("resetForm").reset();}
 });
 async function refreshAuth(){
  const {data:{user}}=await db.auth.getUser();currentUser=user||null;
@@ -328,9 +340,21 @@ async function deleteRecord(table,id){
 async function loadAdminData(){await Promise.all([loadStores(),loadProducts(),loadAdminPrices()]);}
 
 db.auth.onAuthStateChange((event,session)=>{
- if(event==="PASSWORD_RECOVERY")showReset();
- if(event==="SIGNED_OUT"){currentUser=null;setAdmin(false);$("userPanel").classList.add("hidden");}
+ if(event==="PASSWORD_RECOVERY"){
+  showReset("لینک بازیابی تأیید شد. رمز جدید را در دو کادر وارد کن.");
+ }
+ if(event==="SIGNED_OUT"){
+  currentUser=null;setAdmin(false);$("userPanel").classList.add("hidden");
+ }
 });
+
+// اگر مرورگر پس از بازگشت از ایمیل، نشست بازیابی را از قبل ساخته باشد، فرم را نمایش بده.
+(async()=>{
+ const {data,error}=await db.auth.getSession();
+ if(!error && data.session && (location.search.includes("code=") || location.hash.includes("type=recovery"))){
+  showReset("نشست بازیابی شناسایی شد. رمز جدید را وارد کن.");
+ }
+})();
 loadPrices();
 refreshAuth();
 </script>
