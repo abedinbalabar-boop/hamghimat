@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123d35">
-<meta name="description" content="مقایسه قیمت کالاها در فروشگاه‌های آذربایجان غربی">
+<meta name="description" content="مقایسه قیمت کالاها در فروشگاه‌های سراسر ایران">
 <title>هم‌قیمت | مقایسه هوشمند قیمت‌ها</title>
 <style>
 :root{--green:#087c54;--dark:#123d35;--ink:#172033;--muted:#657184;--bg:#f4f6fa;--line:#e4e9ef;--red:#b83232}
@@ -31,7 +31,7 @@ footer{text-align:center;padding:24px;color:#8993a2;font-size:12px}
 <body>
 <header>
 <h1>هم‌قیمت</h1>
-<p>مقایسه قیمت کالاها در فروشگاه‌های آذربایجان غربی</p>
+<p>مقایسه قیمت کالاها در فروشگاه‌های سراسر ایران</p>
 <div class="tabs">
 <button id="loginButton" class="secondary" onclick="showAuth()">ورود / ثبت‌نام</button>
 <button id="logoutButton" class="secondary hidden" onclick="logout()">خروج</button>
@@ -82,7 +82,7 @@ footer{text-align:center;padding:24px;color:#8993a2;font-size:12px}
 <h2>ثبت فروشگاه من</h2>
 <form id="sellerStoreForm">
 <label>نام فروشگاه</label><input id="sellerStoreName" required maxlength="120">
-<label>استان</label><input id="sellerProvince" value="آذربایجان غربی" required>
+<label>استان</label><input id="sellerProvince" placeholder="مثلاً آذربایجان غربی" required>
 <label>شهر</label><input id="sellerCity" required>
 <label>آدرس</label><textarea id="sellerAddress"></textarea>
 <label>شماره تماس</label><input id="sellerPhone" inputmode="tel">
@@ -125,7 +125,7 @@ footer{text-align:center;padding:24px;color:#8993a2;font-size:12px}
 <div id="adminStores"></div>
 <hr><h3>ثبت فروشگاه توسط مدیر</h3>
 <form id="adminStoreForm" class="grid">
-<div><label>نام فروشگاه</label><input id="asName" required></div><div><label>استان</label><input id="asProvince" value="آذربایجان غربی" required></div><div><label>شهر</label><input id="asCity" required></div><div><label>تلفن</label><input id="asPhone"></div><div style="grid-column:1/-1"><label>آدرس</label><input id="asAddress"></div>
+<div><label>نام فروشگاه</label><input id="asName" required></div><div><label>استان</label><input id="asProvince" placeholder="مثلاً آذربایجان غربی" required></div><div><label>شهر</label><input id="asCity" required></div><div><label>تلفن</label><input id="asPhone"></div><div style="grid-column:1/-1"><label>آدرس</label><input id="asAddress"></div>
 <div><label>وضعیت</label><select id="asStatus"><option value="approved">تأیید شده</option><option value="pending">در انتظار تأیید</option></select></div>
 <div><button type="submit">ثبت فروشگاه</button></div>
 </form>
@@ -361,7 +361,7 @@ $("sellerStoreForm").addEventListener("submit",async e=>{
  await guard(e.submitter,async()=>{
   const {error}=await db.from("stores").insert(row);
   if(error){toast("ثبت فروشگاه ناموفق: "+error.message,true);return;}
-  e.target.reset();$("sellerProvince").value="آذربایجان غربی";toast("فروشگاه ثبت شد و در انتظار تأیید مدیریت است.");await loadPublicData();
+  e.target.reset();toast("فروشگاه ثبت شد و در انتظار تأیید مدیریت است.");await loadPublicData();
  });
 });
 async function loadSellerData(){
@@ -404,7 +404,7 @@ $("sellerPriceForm").addEventListener("submit",async e=>{
 $("adminStoreForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!isAdmin)return;
  const row={name:$("asName").value.trim(),province:$("asProvince").value.trim(),city:$("asCity").value.trim(),phone:$("asPhone").value.trim()||null,address:$("asAddress").value.trim()||null,approval_status:$("asStatus").value};
- await guard(e.submitter,async()=>{const {error}=await db.from("stores").insert(row);if(error){toast("ثبت فروشگاه ناموفق: "+error.message,true);return;}e.target.reset();$("asProvince").value="آذربایجان غربی";await loadPublicData();toast("فروشگاه ثبت شد.");});
+ await guard(e.submitter,async()=>{const {error}=await db.from("stores").insert(row);if(error){toast("ثبت فروشگاه ناموفق: "+error.message,true);return;}e.target.reset();await loadPublicData();toast("فروشگاه ثبت شد.");});
 });
 $("adminProductForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!isAdmin)return;const row=productRow("ap");
