@@ -225,11 +225,13 @@ function renderPrices(){
   let offers=city?all.filter(o=>o.stores.city===city):all;
   if(!offers.length)continue;
   if(q){
+   const words=q.split(" ").filter(Boolean);
    const prodText=norm([p.name,p.brand,p.category,p.model].join(" "));
-   if(!prodText.includes(q)){
-    offers=offers.filter(o=>norm([o.stores.name,o.stores.city,o.stores.province].join(" ")).includes(q));
-    if(!offers.length)continue;
-   }
+   offers=offers.filter(o=>{
+    const all=prodText+" "+norm([o.stores.name,o.stores.city,o.stores.province].join(" "));
+    return words.every(w=>all.includes(w));
+   });
+   if(!offers.length)continue;
   }
   groups.push({pid,p,offers});
  }
