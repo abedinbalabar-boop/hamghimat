@@ -116,6 +116,16 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <button type="submit">ثبت کالا و قیمت</button>
 </form>
 </div>
+<div class="card">
+<h2>ثبت گروهی قیمت با فایل CSV</h2>
+<p class="info">اگر کالاهای زیادی داری، فایل نمونه را دانلود کن، در اکسل یا Google Sheets پر کن و با «ذخیره به‌صورت CSV» ذخیره کن. بعد فایل را اینجا انتخاب کن. قیمت‌ها را بدون ویرگول بنویس. فقط ستون‌های «نام کالا» و «قیمت» اجباری‌اند.</p>
+<label>فروشگاه من</label><select id="bulkStore"></select>
+<label>دسته‌بندی پیش‌فرض (برای کالاهایی که ستون دسته‌بندی ندارند)</label><select id="bulkCategory"></select>
+<div class="row"><button type="button" class="light" id="bulkSampleBtn">دانلود فایل نمونه</button></div>
+<label>فایل CSV</label><input id="bulkFile" type="file" accept=".csv,.txt,text/csv">
+<div id="bulkPreview"></div>
+<button type="button" id="bulkConfirm" disabled>ثبت همه ردیف‌های درست</button>
+</div>
 <div class="card"><h2>قیمت‌های فروشگاه من</h2><div id="sellerPrices"></div></div>
 </section>
 
@@ -382,7 +392,7 @@ async function loadSellerData(){
  myStores=data||[];
  $("sellerStores").innerHTML=error?"خطا در دریافت فروشگاه‌ها: "+safe(error.message):myStores.map(s=>`<div class="notice"><b>${safe(s.name)}</b> — ${safe(s.city)} — وضعیت: ${safe(storeStatus(s.approval_status))}</div>`).join("")||"هنوز فروشگاهی ثبت نکرده‌ای.";
  const approved=myStores.filter(s=>s.approval_status==="approved");
- options("sellerPriceStore",approved,s=>s.name+" - "+s.city);
+ options("sellerPriceStore",approved,s=>s.name+" - "+s.city);options("bulkStore",approved,s=>s.name+" - "+s.city);$("bulkFile").disabled=!approved.length;
  $("sellerNotice").textContent=approved.length?"فروشگاه تأییدشده داری؛ می‌توانی قیمت ثبت کنی.":"پس از تأیید فروشگاه توسط مدیریت، فرم ثبت قیمت فعال می‌شود.";
  $("sellerPriceForm").querySelector("button").disabled=!approved.length;
  const ids=myStores.map(s=>s.id);
@@ -418,6 +428,125 @@ $("sellerPriceForm").addEventListener("submit",async e=>{
  }
  const ok=await submitPrice($("sellerPriceStore").value,productId,num($("sellerPrice").value),num($("sellerDiscount").value||0),$("sellerPayment").value,$("sellerTerms").value.trim(),$("sellerDiscountEnd").value||null,btn);
  if(ok){e.target.reset();$("sellerDiscount").value="0";sellerProductOptions();}
+});
+
+/* ---------- ثبت گروهی قیمت با فایل CSV ---------- */
+const BULK_MAX=300;
+let bulkRows=[];
+const BULK_COLS={name:["نام کالا","نام","کالا","name","product"],price:["قیمت","قیمت تومان","قیمت به تومان","price"],discount:["تخفیف","discount"],brand:["برند","brand"],category:["دسته‌بندی","دسته بندی","دسته","category"],model:["مدل","model"],terms:["توضیح","توضیحات","شرایط فروش","شرایط","terms"]};
+const BULK_ORDER=["name","price","discount","brand","category","model","terms"];
+function parseCsv(text){
+ text=text.replace(/^\uFEFF/,"");
+ const first=text.split(/\r?\n/)[0]||"";
+ const cnt=c=>first.split(c).length-1;
+ const delim=[",",";","\t"].sort((a,b)=>cnt(b)-cnt(a))[0];
+ const rows=[];let row=[],cell="",q=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i];
+  if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=ch;}
+  else if(ch==='"')q=true;
+  else if(ch===delim){row.push(cell);cell="";}
+  else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(cell);cell="";rows.push(row);row=[];}
+  else cell+=ch;
+ }
+ if(cell!==""||row.length){row.push(cell);rows.push(row);}
+ return rows.filter(r=>r.some(c=>String(c).trim()!==""));
+}
+async function readCsvFile(file){
+ const buf=await file.arrayBuffer();
+ let t=new TextDecoder("utf-8").decode(buf);
+ if(t.includes("\uFFFD")){try{t=new TextDecoder("windows-1256").decode(buf);}catch(_){}}
+ return t;
+}
+function bulkBuild(table){
+ const found={};
+ table[0].forEach((h,i)=>{const n=norm(h);for(const k in BULK_COLS){if(found[k]===undefined&&BULK_COLS[k].map(norm).includes(n))found[k]=i;}});
+ let map={},start=0;
+ if(found.name!==undefined&&found.price!==undefined){map=found;start=1;}
+ else{BULK_ORDER.forEach((k,i)=>{map[k]=i;});}
+ const defCat=$("bulkCategory").value;
+ const seen=new Set(),out=[];
+ for(let i=start;i<table.length;i++){
+  const r=table[i];
+  const get=k=>map[k]===undefined?"":String(r[map[k]]??"").trim();
+  const row={line:i+1,name:get("name"),brand:get("brand"),model:get("model"),terms:get("terms"),price:num(get("price")),discount:get("discount")?num(get("discount")):0,cat:"",existingId:null,error:""};
+  const rawCat=get("category");
+  row.cat=categories.find(c=>norm(c)===norm(rawCat))||defCat;
+  if(!row.name)row.error="نام کالا خالی است";
+  else if(!Number.isFinite(row.price)||row.price<=0)row.error="قیمت معتبر نیست";
+  else if(!Number.isFinite(row.discount)||row.discount<0||row.discount>row.price)row.error="تخفیف معتبر نیست";
+  if(!row.error){
+   const key=norm([row.name,row.brand,row.model].join("|"));
+   if(seen.has(key))row.error="کالای تکراری در فایل";
+   else{
+    seen.add(key);
+    const dup=dupProduct(row);
+    if(dup)row.existingId=dup.id;
+    else if(!row.cat)row.error="دسته‌بندی کالای جدید مشخص نیست";
+   }
+  }
+  out.push(row);
+ }
+ return out;
+}
+function bulkRender(){
+ const ok=bulkRows.filter(r=>!r.error),bad=bulkRows.length-ok.length;
+ const newCount=ok.filter(r=>!r.existingId).length;
+ let h=`<div class="notice ${ok.length?"good":"bad"}">${ok.length.toLocaleString("fa-IR")} ردیف درست (${newCount.toLocaleString("fa-IR")} کالای جدید)${bad?" | "+bad.toLocaleString("fa-IR")+" ردیف دارای خطا":""}</div>`;
+ h+=bulkRows.slice(0,50).map(r=>`<div class="notice ${r.error?"bad":""}">ردیف ${r.line.toLocaleString("fa-IR")}: ${safe(r.name||"—")} — ${Number.isFinite(r.price)?money(r.price):"—"}${r.error?" — <b>"+safe(r.error)+"</b>":(r.existingId?" — کالای موجود":" — کالای جدید")}</div>`).join("");
+ if(bulkRows.length>50)h+=`<div class="small">فقط ۵۰ ردیف اول نمایش داده شد.</div>`;
+ $("bulkPreview").innerHTML=h;
+ $("bulkConfirm").disabled=!ok.length;
+}
+$("bulkFile").addEventListener("change",async e=>{
+ const f=e.target.files[0];bulkRows=[];$("bulkConfirm").disabled=true;
+ if(!f){$("bulkPreview").innerHTML="";return;}
+ try{
+  const table=parseCsv(await readCsvFile(f));
+  if(table.length<1){$("bulkPreview").innerHTML='<div class="notice bad">فایل خالی است.</div>';return;}
+  const dataRows=table.length-(table[0].some(c=>/قیمت|price/i.test(c))?1:0);
+  if(dataRows>BULK_MAX){$("bulkPreview").innerHTML=`<div class="notice bad">حداکثر ${BULK_MAX.toLocaleString("fa-IR")} ردیف در هر فایل مجاز است. فایل را به چند بخش تقسیم کن.</div>`;return;}
+  bulkRows=bulkBuild(table);bulkRender();
+ }catch(err){$("bulkPreview").innerHTML='<div class="notice bad">خواندن فایل ناموفق بود: '+safe(err.message||err)+'</div>';}
+});
+$("bulkCategory").addEventListener("change",()=>{
+ const f=$("bulkFile").files[0];if(!f)return;$("bulkFile").dispatchEvent(new Event("change"));
+});
+$("bulkSampleBtn").addEventListener("click",()=>{
+ const csv="\uFEFF"+["نام کالا,قیمت,تخفیف,برند,دسته‌بندی,مدل,توضیح","فشارسنج دیجیتال بازویی,1850000,100000,امرن,فشارسنج و دستگاه قند خون,M3,پرداخت نقدی","برنج ایرانی ۱۰ کیلویی,1250000,0,,مواد غذایی,,"].join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="hamghimat-sample.csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+});
+$("bulkConfirm").addEventListener("click",async e=>{
+ const storeId=$("bulkStore").value,ok=bulkRows.filter(r=>!r.error);
+ if(!currentUser||!storeId){toast("ابتدا یک فروشگاه تأییدشده انتخاب کن.",true);return;}
+ if(!ok.length){toast("ردیف درستی برای ثبت نیست.",true);return;}
+ if(!confirm(ok.length.toLocaleString("fa-IR")+" قیمت برای فروشگاه انتخاب‌شده ثبت شود؟"))return;
+ await guard(e.currentTarget,async()=>{
+  const newRows=ok.filter(r=>!r.existingId),idByKey=new Map();
+  for(let i=0;i<newRows.length;i+=100){
+   const chunk=newRows.slice(i,i+100).map(r=>({name:r.name,brand:r.brand||null,category:r.cat,model:r.model||null,warranty:null,stock_status:"unknown",created_by:currentUser.id}));
+   const {data,error}=await db.from("products").insert(chunk).select("id,name,brand,model");
+   if(error){toast("ثبت کالاهای جدید ناموفق: "+error.message,true);return;}
+   (data||[]).forEach(p=>idByKey.set(norm([p.name,p.brand,p.model].join("|")),p.id));
+  }
+  const items=ok.map(r=>({r,pid:r.existingId||idByKey.get(norm([r.name,r.brand,r.model].join("|")))})).filter(x=>x.pid);
+  if(items.length!==ok.length){toast("بعضی کالاها پیدا نشدند؛ ثبت متوقف شد.",true);return;}
+  const ids=items.map(x=>x.pid);
+  for(let i=0;i<ids.length;i+=100){
+   const {error}=await db.from("prices").update({is_active:false}).eq("store_id",storeId).in("product_id",ids.slice(i,i+100)).eq("is_active",true);
+   if(error){toast("غیرفعال‌کردن قیمت‌های قبلی ناموفق: "+error.message,true);return;}
+  }
+  let done=0;
+  for(let i=0;i<items.length;i+=100){
+   const chunk=items.slice(i,i+100).map(x=>({store_id:storeId,product_id:x.pid,price:x.r.price,discount:x.r.discount,payment_type:"cash",payment_terms:x.r.terms||null,discount_ends_at:null,is_active:true}));
+   const {error}=await db.from("prices").insert(chunk);
+   if(error){toast("ثبت قیمت‌ها ناموفق (ثبت‌شده تا اینجا: "+done.toLocaleString("fa-IR")+"): "+error.message,true);await loadPublicData();return;}
+   done+=chunk.length;
+  }
+  toast(done.toLocaleString("fa-IR")+" قیمت ثبت شد.");
+  bulkRows=[];$("bulkFile").value="";$("bulkPreview").innerHTML="";$("bulkConfirm").disabled=true;
+  await loadPublicData();
+ });
 });
 
 /* ---------- پنل مدیریت ---------- */
@@ -485,7 +614,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(
 document.addEventListener("submit",e=>{const f=e.target.closest("form[data-form='review']");if(!f)return;e.preventDefault();if(!currentUser){showAuth();return;}guard(f.querySelector("button"),()=>submitReview(f));});
 
 /* ---------- شروع ---------- */
-fillCategories("spCategory");fillCategories("apCategory");
+fillCategories("spCategory");fillCategories("apCategory");fillCategories("bulkCategory");
 db.auth.onAuthStateChange((event,session)=>{
  setTimeout(async()=>{
   if(event==="PASSWORD_RECOVERY"){$("resetPanel").classList.remove("hidden");$("resetPanel").scrollIntoView({behavior:"smooth"});return;}
