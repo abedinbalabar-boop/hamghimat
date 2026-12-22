@@ -29,6 +29,8 @@ textarea{min-height:80px}label{font-size:13px;color:#5e5039}.card{background:var
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}.filters select{margin:5px 0}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(30px);background:#33291c;color:white;padding:11px 18px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw}
 .toast.show{opacity:1;transform:translateX(-50%)}.toast.bad{background:#a32d2d}
+.ads{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.ad{flex:0 0 85%;max-width:360px;scroll-snap-align:start;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--card)}
+.ad img,.ad video{width:100%;height:200px;object-fit:contain;border-radius:8px;background:#2a2118}
 footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 </style>
 </head>
@@ -74,6 +76,8 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 </section>
 
 <div class="row" style="margin-bottom:12px"><button type="button" id="nearBtn">📍 نزدیک‌ترین فروشگاه‌ها</button><a href="https://www.instagram.com/hamghaimat.ir/" target="_blank" rel="noopener">📷 ما در اینستاگرام</a></div>
+
+<section id="adsSection" class="card hidden"><h2>تبلیغات فروشگاه‌ها</h2><div id="ads" class="ads"></div></section>
 
 <div id="results"></div>
 
@@ -130,6 +134,17 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <div id="bulkPreview"></div>
 <button type="button" id="bulkConfirm" disabled>ثبت همه ردیف‌های درست</button>
 </div>
+<div class="card">
+<h2>تبلیغ فروشگاه با عکس یا فیلم</h2>
+<p class="info">تبلیغ پس از تأیید مدیریت، تا ۳۰ روز نمایش داده می‌شود. هر فروشگاه حداکثر ۳ تبلیغ دارد. حجم فیلم تا ۱۵ مگابایت (MP4 یا WebM). فقط عکس و فیلمی بگذار که حق استفاده از آن را داری.</p>
+<form id="adForm">
+<label>فروشگاه من</label><select id="adStore" required></select>
+<label>عنوان تبلیغ</label><input id="adTitle" required maxlength="100" placeholder="مثلاً حراج زمستانه">
+<label>توضیح کوتاه (اختیاری)</label><textarea id="adText" maxlength="300"></textarea>
+<label>عکس یا فیلم</label><input id="adFile" type="file" accept="image/*,video/mp4,video/webm" required>
+<button type="submit">ارسال تبلیغ</button>
+</form><div id="myAds"></div>
+</div>
 <div class="card"><h2>قیمت‌های فروشگاه من</h2><div id="sellerPrices"></div></div>
 </section>
 
@@ -158,6 +173,7 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <div><label>فروشگاه تأییدشده</label><select id="adminPriceStore" required></select></div><div><label>کالا</label><select id="adminPriceProduct" required></select></div><div><label>قیمت (تومان)</label><input id="adminPrice" type="text" inputmode="numeric" required></div><div><label>تخفیف (تومان)</label><input id="adminDiscount" type="text" inputmode="numeric" value="0"></div><div><label>روش پرداخت</label><select id="adminPayment"><option value="cash">نقدی</option><option value="installment">اقساطی</option><option value="both">نقدی و اقساطی</option></select></div><div><label>پایان تخفیف</label><input id="adminDiscountEnd" type="datetime-local"></div><div style="grid-column:1/-1"><label>شرایط فروش</label><textarea id="adminTerms"></textarea></div><div><button type="submit">ثبت قیمت</button></div>
 </form>
 </div>
+<div class="card"><h2>تبلیغات فروشگاه‌ها</h2><div id="adminAds" class="info"></div></div>
 <div class="card"><h2>گزارش‌های قیمت اشتباه</h2><div id="adminReports" class="info"></div></div>
 <div class="card"><h2>همه قیمت‌ها</h2><div id="adminPrices"></div></div>
 </section>
@@ -208,7 +224,7 @@ async function loadPublicData(){
  if(err){$("status").textContent="خطا در دریافت اطلاعات: "+err.message;return;}
  prices=p.data||[];stores=s.data||[];products=g.data||[];
  computeOffers();fillFilters();renderPrices();fillAllSelects();
- await refreshPrivate();
+ await Promise.all([loadAds(),refreshPrivate()]);
 }
 /* فقط آخرین قیمت فعال هر فروشگاه برای هر کالا، و فقط فروشگاه‌های تأییدشده */
 function computeOffers(){
@@ -273,6 +289,7 @@ function offerHtml(x,best){
  <button class="secondary" data-act="reviews" data-store="${safe(x.store_id)}" data-price="${safe(x.id)}">امتیاز و نظر</button><div id="review-${safe(x.id)}" class="hidden"></div></div>`;
 }
 ["search","fCity","fCategory","fSort","fStock"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",renderPrices));
+$("fCity").addEventListener("change",renderAds);
 function toggleNewProduct(){$("newProductBox").classList.toggle("hidden",$("sellerPriceProduct").value!=="__new");}
 function sellerProductOptions(){
  const el=$("sellerPriceProduct"),old=el.value;
@@ -337,7 +354,7 @@ async function checkAdmin(){
 }
 async function refreshPrivate(){
  if(!currentUser)return;
- await Promise.all([loadSellerData(),loadMyAlerts(),isAdmin?loadAdminData():null]);
+ await Promise.all([loadSellerData(),loadMyAlerts(),loadMyAds(),isAdmin?loadAdminData():null]);
 }
 async function logout(){await db.auth.signOut();currentUser=null;isAdmin=false;await refreshAuth();toast("از حساب خارج شدی.");}
 
@@ -402,7 +419,7 @@ async function loadSellerData(){
  myStores=data||[];
  $("sellerStores").innerHTML=error?"خطا در دریافت فروشگاه‌ها: "+safe(error.message):myStores.map(s=>`<div class="notice"><b>${safe(s.name)}</b> — ${safe(s.city)} — وضعیت: ${safe(storeStatus(s.approval_status))}${myStoreForm(s)}</div>`).join("")||"هنوز فروشگاهی ثبت نکرده‌ای.";
  const approved=myStores.filter(s=>s.approval_status==="approved");
- options("sellerPriceStore",approved,s=>s.name+" - "+s.city);options("bulkStore",approved,s=>s.name+" - "+s.city);$("bulkFile").disabled=!approved.length;
+ options("sellerPriceStore",approved,s=>s.name+" - "+s.city);options("adStore",approved,s=>s.name+" - "+s.city);$("adForm").querySelector("button").disabled=!approved.length;options("bulkStore",approved,s=>s.name+" - "+s.city);$("bulkFile").disabled=!approved.length;
  $("sellerNotice").textContent=approved.length?"فروشگاه تأییدشده داری؛ می‌توانی قیمت ثبت کنی.":"پس از تأیید فروشگاه توسط مدیریت، فرم ثبت قیمت فعال می‌شود.";
  $("sellerPriceForm").querySelector("button").disabled=!approved.length;
  const ids=myStores.map(s=>s.id);
@@ -585,7 +602,7 @@ async function loadAdminData(){
  if(!isAdmin)return;
  const {data:s,error:se}=await db.from("stores").select("*").order("created_at",{ascending:false});
  if(se){$("adminStores").textContent="خطا: "+se.message;return;}
- adminStoresData=s||[];renderAdminStores();loadReports();
+ adminStoresData=s||[];renderAdminStores();loadReports();loadAdminAds();
  const {data:p,error:pe}=await db.from("products").select("*").order("name");
  $("adminProducts").innerHTML=pe?"خطا: "+safe(pe.message):(p||[]).map(x=>`<div class="notice">${safe(x.name)} — ${safe(x.brand||"بدون برند")} <button class="danger" data-act="delproduct" data-id="${safe(x.id)}">حذف</button></div>`).join("");
  const from=adminPricePage*ADMIN_PAGE;
@@ -713,6 +730,94 @@ async function saveMyStore(id){
 const sharedQuery=new URLSearchParams(location.search).get("q");
 if(sharedQuery)$("search").value=sharedQuery.slice(0,100);
 
+/* ---------- تبلیغات ---------- */
+const AD_BUCKET="ads",AD_VIDEO_MB=15;
+let ads=[];
+function adUrl(path){return db.storage.from(AD_BUCKET).getPublicUrl(path).data.publicUrl;}
+function adMedia(a){
+ const u=safe(adUrl(a.media_path));
+ return a.media_type==="video"?`<video src="${u}#t=0.1" controls playsinline preload="metadata"></video>`:`<img src="${u}" alt="${safe(a.title)}" loading="lazy">`;
+}
+function adStatus(a){
+ if(a.status==="approved"&&new Date(a.ends_at)<new Date())return "پایان‌یافته";
+ return ({pending:"در انتظار تأیید",approved:"در حال نمایش",rejected:"رد شده"})[a.status]||a.status;
+}
+async function loadAds(){
+ const {data,error}=await db.from("store_ads").select("id,title,body,media_path,media_type,stores(name,city,phone,instagram,approval_status)").eq("status","approved").gt("ends_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(20);
+ ads=error?[]:(data||[]).filter(a=>a.stores&&a.stores.approval_status==="approved");
+ renderAds();
+}
+function renderAds(){
+ const city=$("fCity").value,rows=ads.filter(a=>!city||a.stores.city===city);
+ $("adsSection").classList.toggle("hidden",!rows.length);
+ $("ads").innerHTML=rows.map(a=>{
+  const s=a.stores,tel=telNumber(s.phone),ig=igName(s.instagram);
+  return `<div class="ad">${adMedia(a)}<h3>${safe(a.title)}</h3><div class="info">${safe(a.body||"")}</div><div class="info"><b>${safe(s.name)}</b> — ${safe(s.city)}</div>
+  <div>${tel?`<a href="tel:${safe(tel)}">📞 تماس</a> `:""}${ig?`<a href="https://www.instagram.com/${safe(encodeURIComponent(ig))}/" target="_blank" rel="noopener">📷 اینستاگرام</a>`:""}</div></div>`;
+ }).join("");
+}
+/* عکس‌ها پیش از آپلود کوچک می‌شوند تا فضای ذخیره‌سازی زود پر نشود */
+async function shrinkImage(file){
+ const url=URL.createObjectURL(file);
+ try{
+  const img=new Image();img.src=url;await img.decode();
+  const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement("canvas");
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+  return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("تبدیل عکس ناموفق بود.")),"image/jpeg",0.8));
+ }finally{URL.revokeObjectURL(url);}
+}
+$("adForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!currentUser)return;
+ const storeId=$("adStore").value,title=$("adTitle").value.trim(),file=$("adFile").files[0],btn=e.submitter;
+ if(!storeId||!title||!file){toast("فروشگاه، عنوان و فایل را کامل کن.",true);return;}
+ const isVideo=file.type==="video/mp4"||file.type==="video/webm";
+ if(!isVideo&&!file.type.startsWith("image/")){toast("فقط عکس، MP4 یا WebM قابل قبول است.",true);return;}
+ if(isVideo&&file.size>AD_VIDEO_MB*1024*1024){toast("حجم فیلم باید حداکثر ۱۵ مگابایت باشد.",true);return;}
+ await guard(btn,async()=>{
+  btn.textContent="در حال آپلود...";
+  try{
+   const blob=isVideo?file:await shrinkImage(file);
+   const ext=isVideo?(file.type==="video/webm"?"webm":"mp4"):"jpg";
+   const path=currentUser.id+"/"+Date.now()+"."+ext;
+   const up=await db.storage.from(AD_BUCKET).upload(path,blob,{contentType:isVideo?file.type:"image/jpeg",cacheControl:"31536000"});
+   if(up.error){toast("آپلود ناموفق: "+up.error.message,true);return;}
+   const {error}=await db.from("store_ads").insert({store_id:storeId,user_id:currentUser.id,title,body:$("adText").value.trim()||null,media_path:path,media_type:isVideo?"video":"image"});
+   if(error){await db.storage.from(AD_BUCKET).remove([path]);toast("ثبت تبلیغ ناموفق: "+error.message,true);return;}
+   e.target.reset();toast("تبلیغ ارسال شد و پس از تأیید مدیریت نمایش داده می‌شود.");await loadMyAds();if(isAdmin)await loadAdminAds();
+  }finally{btn.textContent="ارسال تبلیغ";}
+ });
+});
+function adRow(a,admin){
+ const id=safe(a.id);
+ return `<div class="notice"><div class="ad">${adMedia(a)}</div><b>${safe(a.title)}</b> — ${safe(a.stores?.name)} — ${safe(adStatus(a))}${a.body?"<br>"+safe(a.body):""}<br>${admin?`<button data-act="adstatus" data-id="${id}" data-status="approved">تأیید (۳۰ روز)</button><button class="secondary" data-act="adstatus" data-id="${id}" data-status="rejected">رد</button>`:""}<button class="danger" data-act="delad" data-id="${id}" data-path="${safe(a.media_path)}">حذف</button></div>`;
+}
+async function loadMyAds(){
+ if(!currentUser)return;
+ const {data,error}=await db.from("store_ads").select("*,stores(name)").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+ $("myAds").innerHTML=error?'<div class="notice bad">خطا در دریافت تبلیغ‌ها: '+safe(error.message)+"</div>":(data||[]).map(a=>adRow(a,false)).join("");
+}
+async function loadAdminAds(){
+ if(!isAdmin)return;
+ const {data,error}=await db.from("store_ads").select("*,stores(name)").order("created_at",{ascending:false}).limit(50);
+ $("adminAds").innerHTML=error?"خطا: "+safe(error.message):(data||[]).map(a=>adRow(a,true)).join("")||"تبلیغی ثبت نشده.";
+}
+async function setAdStatus(id,status){
+ if(!isAdmin)return;
+ const row={status};if(status==="approved")row.ends_at=new Date(Date.now()+30*86400000).toISOString();
+ const {error}=await db.from("store_ads").update(row).eq("id",id);
+ if(error){toast("تغییر وضعیت ناموفق: "+error.message,true);return;}
+ toast("وضعیت تبلیغ ذخیره شد.");await Promise.all([loadAds(),loadAdminAds(),loadMyAds()]);
+}
+async function deleteAd(id,path){
+ if(!confirm("این تبلیغ حذف شود؟"))return;
+ const f=await db.storage.from(AD_BUCKET).remove([path]);
+ if(f.error){toast("حذف فایل ناموفق: "+f.error.message,true);return;}
+ const {error}=await db.from("store_ads").delete().eq("id",id);
+ if(error){toast("حذف ناموفق: "+error.message,true);return;}
+ await Promise.all([loadAds(),loadMyAds(),isAdmin?loadAdminAds():null]);
+}
+
 /* ---------- رویدادها (بدون onclick درون‌خطی برای داده‌ها) ---------- */
 const actions={
  alert:d=>createAlert(d.id),reviews:d=>loadReviews(d.store,d.price,false),delalert:d=>deleteAlert(d.id),
@@ -720,6 +825,7 @@ const actions={
  delprice:d=>deletePrice(d.id),toggleprice:d=>togglePrice(d.id,d.active==="true"),editprice:d=>editPrice(d.id,Number(d.price),Number(d.discount)),
  report:d=>reportPrice(d.id),delreport:d=>deleteReport(d.id),share:d=>sharePrice(d.id),copylink:d=>copyLink(d.id),
  mystoreloc:d=>setMyStoreLoc(d.id),mystoresave:d=>saveMyStore(d.id),
+ adstatus:d=>setAdStatus(d.id,d.status),delad:d=>deleteAd(d.id,d.path),
  pricepage:d=>{adminPricePage=Math.max(0,adminPricePage+Number(d.dir));return loadAdminData();}
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||!actions[b.dataset.act])return;guard(b,()=>actions[b.dataset.act](b.dataset));});
