@@ -191,7 +191,7 @@ const SITE_URL="https://abedinbalabar-boop.github.io/hamghimat/";
 const $=id=>document.getElementById(id);
 if(!window.supabase){$("status").textContent="بارگذاری کتابخانه اتصال انجام نشد. اینترنت را بررسی و صفحه را دوباره باز کن.";$("accountStatus").textContent="";throw new Error("supabase-js not loaded");}
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
-let currentUser=null,isAdmin=false,stores=[],products=[],prices=[],myStores=[],adminStoresData=[],offerMap=new Map();
+let trustedStores=null,currentUser=null,isAdmin=false,stores=[],products=[],prices=[],myStores=[],adminStoresData=[],offerMap=new Map();
 const categories=["مواد غذایی","پوشاک و کفش","آرایشی و بهداشتی","لوازم خانگی و دیجیتال","مبلمان و دکور","فرش و موکت","موبایل و لوازم جانبی","برق و روشنایی","یراق‌آلات","ابزار و تجهیزات صنعتی","مصالح ساختمانی","کشاورزی و دامداری","سلامت و مراقبت","خودرو و لوازم","کودک و سرگرمی","خدمات روزمره","تجهیزات پزشکی خانگی","فشارسنج و دستگاه قند خون","تب‌سنج و پالس‌اکسی‌متر","ویلچر و توان‌بخشی","تخت بیمارستانی و تشک طبی","لوازم مصرفی پزشکی","تجهیزات تخصصی کلینیکی"];
 
 /* ---------- ابزارها ---------- */
@@ -595,13 +595,14 @@ function renderAdminStores(){
  const f=$("adminStoreFilter").value,rows=adminStoresData.filter(x=>!f||x.approval_status===f);
  const pending=adminStoresData.filter(x=>x.approval_status==="pending").length;
  $("adminStores").innerHTML=(pending?`<div class="notice">${pending.toLocaleString("fa-IR")} فروشگاه در انتظار تأیید است.</div>`:"")+(rows.map(x=>`<div class="card"><h3>${safe(x.name)}</h3><div class="info">${safe(x.province)}، ${safe(x.city)}<br>${safe(x.address||"بدون آدرس")}${x.phone?"<br>تلفن: "+safe(x.phone):""}<br>مالک: ${safe(x.user_id||"تعیین نشده")}<br>وضعیت: <b>${storeStatus(x.approval_status)}</b></div>
- <div class="row"><button data-act="storestatus" data-id="${safe(x.id)}" data-status="approved">تأیید</button><button class="secondary" data-act="storestatus" data-id="${safe(x.id)}" data-status="rejected">رد</button><button class="secondary" data-act="storestatus" data-id="${safe(x.id)}" data-status="suspended">تعلیق</button><button class="light" data-act="editstore" data-id="${safe(x.id)}">ویرایش</button><button class="danger" data-act="delstore" data-id="${safe(x.id)}">حذف</button></div></div>`).join("")||"فروشگاهی با این وضعیت نیست.");
+ <div class="row"><button data-act="storestatus" data-id="${safe(x.id)}" data-status="approved">تأیید</button><button class="secondary" data-act="storestatus" data-id="${safe(x.id)}" data-status="rejected">رد</button><button class="secondary" data-act="storestatus" data-id="${safe(x.id)}" data-status="suspended">تعلیق</button><button class="light" data-act="editstore" data-id="${safe(x.id)}">ویرایش</button><button class="danger" data-act="delstore" data-id="${safe(x.id)}">حذف</button>${trustedStores?`<button class="${trustedStores.has(String(x.id))?"":"light"}" data-act="trust" data-id="${safe(x.id)}">${trustedStores.has(String(x.id))?"✅ مورداعتماد (لغو)":"مورداعتماد کن"}</button>`:""}</div></div>`).join("")||"فروشگاهی با این وضعیت نیست.");
 }
 let adminPricePage=0;const ADMIN_PAGE=20;
 async function loadAdminData(){
  if(!isAdmin)return;
  const {data:s,error:se}=await db.from("stores").select("*").order("created_at",{ascending:false});
  if(se){$("adminStores").textContent="خطا: "+se.message;return;}
+ const {data:tr,error:te}=await db.from("trusted_stores").select("store_id");trustedStores=te?null:new Set((tr||[]).map(x=>String(x.store_id)));
  adminStoresData=s||[];renderAdminStores();loadReports();loadAdminAds();
  const {data:p,error:pe}=await db.from("products").select("*").order("name");
  $("adminProducts").innerHTML=pe?"خطا: "+safe(pe.message):(p||[]).map(x=>`<div class="notice">${safe(x.name)} — ${safe(x.brand||"بدون برند")} <button class="danger" data-act="delproduct" data-id="${safe(x.id)}">حذف</button></div>`).join("");
@@ -611,6 +612,16 @@ async function loadAdminData(){
  const pages=Math.max(1,Math.ceil((count||0)/ADMIN_PAGE));
  const pager=`<div class="row"><button class="secondary" data-act="pricepage" data-dir="-1" ${adminPricePage<=0?"disabled":""}>صفحه قبل</button><span class="info">صفحه ${(adminPricePage+1).toLocaleString("fa-IR")} از ${pages.toLocaleString("fa-IR")} (${(count||0).toLocaleString("fa-IR")} قیمت)</span><button class="secondary" data-act="pricepage" data-dir="1" ${adminPricePage>=pages-1?"disabled":""}>صفحه بعد</button></div>`;
  $("adminPrices").innerHTML=pre?"خطا: "+safe(pre.message):pager+(pr||[]).map(x=>`<div class="notice">${safe(x.products?.name)} | ${safe(x.stores?.name)} | ${money(x.price)} | تخفیف ${money(x.discount)} | ${x.is_active?"فعال":"غیرفعال"} <button class="light" data-act="editprice" data-id="${safe(x.id)}" data-price="${Number(x.price)}" data-discount="${Number(x.discount||0)}">ویرایش</button><button class="secondary" data-act="toggleprice" data-id="${safe(x.id)}" data-active="${!x.is_active}">${x.is_active?"غیرفعال‌کردن":"فعال‌کردن"}</button><button class="danger" data-act="delprice" data-id="${safe(x.id)}">حذف</button></div>`).join("");
+}
+async function toggleTrust(id){
+ if(!isAdmin||!trustedStores)return;
+ const on=trustedStores.has(String(id));
+ if(!on&&!confirm("از این پس تبلیغ‌های این فروشگاه بدون تأیید شما نمایش داده می‌شود. ادامه؟"))return;
+ const t=db.from("trusted_stores");
+ const {error}=on?await t.delete().eq("store_id",id):await t.insert({store_id:id});
+ if(error){toast("تغییر ناموفق: "+error.message,true);return;}
+ if(on)trustedStores.delete(String(id));else trustedStores.add(String(id));
+ renderAdminStores();toast("ذخیره شد.");
 }
 async function setStoreStatus(id,status){if(!isAdmin)return;const {error}=await db.from("stores").update({approval_status:status,updated_at:new Date().toISOString()}).eq("id",id);if(error){toast("تغییر وضعیت ناموفق: "+error.message,true);return;}await loadPublicData();toast("وضعیت فروشگاه به‌روزرسانی شد.");}
 async function editStore(id){
@@ -784,7 +795,7 @@ $("adForm").addEventListener("submit",async e=>{
    if(up.error){toast("آپلود ناموفق: "+up.error.message,true);return;}
    const {error}=await db.from("store_ads").insert({store_id:storeId,user_id:currentUser.id,title,body:$("adText").value.trim()||null,media_path:path,media_type:isVideo?"video":"image"});
    if(error){await db.storage.from(AD_BUCKET).remove([path]);toast("ثبت تبلیغ ناموفق: "+error.message,true);return;}
-   e.target.reset();toast("تبلیغ ارسال شد و پس از تأیید مدیریت نمایش داده می‌شود.");await loadMyAds();if(isAdmin)await loadAdminAds();
+   e.target.reset();toast("تبلیغ ارسال شد. تبلیغ فروشگاه مورداعتماد فوراً و بقیه پس از تأیید مدیریت نمایش داده می‌شود.");await loadAds();await loadMyAds();if(isAdmin)await loadAdminAds();
   }finally{btn.textContent="ارسال تبلیغ";}
  });
 });
@@ -825,7 +836,7 @@ const actions={
  delprice:d=>deletePrice(d.id),toggleprice:d=>togglePrice(d.id,d.active==="true"),editprice:d=>editPrice(d.id,Number(d.price),Number(d.discount)),
  report:d=>reportPrice(d.id),delreport:d=>deleteReport(d.id),share:d=>sharePrice(d.id),copylink:d=>copyLink(d.id),
  mystoreloc:d=>setMyStoreLoc(d.id),mystoresave:d=>saveMyStore(d.id),
- adstatus:d=>setAdStatus(d.id,d.status),delad:d=>deleteAd(d.id,d.path),
+ adstatus:d=>setAdStatus(d.id,d.status),trust:d=>toggleTrust(d.id),delad:d=>deleteAd(d.id,d.path),
  pricepage:d=>{adminPricePage=Math.max(0,adminPricePage+Number(d.dir));return loadAdminData();}
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||!actions[b.dataset.act])return;guard(b,()=>actions[b.dataset.act](b.dataset));});
@@ -848,6 +859,21 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredIns
 window.addEventListener("appinstalled",()=>{deferredInstall=null;const b=document.getElementById("installButton");if(b)b.classList.add("hidden");});
 function installApp(){if(!deferredInstall)return;deferredInstall.prompt();deferredInstall.userChoice.finally(()=>{deferredInstall=null;const b=document.getElementById("installButton");if(b)b.classList.add("hidden");});}
 
+</script>
+<script>
+// نمایش رمز عبور
+["authPassword","newPassword"].forEach(function(id){
+  var p=document.getElementById(id); if(!p) return;
+  var all=p.form.querySelectorAll('input[type="password"]');
+  var l=document.createElement("label");
+  l.style.cssText="display:flex;align-items:center;gap:8px;margin:0 0 12px";
+  var c=document.createElement("input");
+  c.type="checkbox"; c.style.cssText="width:20px;height:20px;margin:0";
+  c.onchange=function(){all.forEach(function(i){i.type=c.checked?"text":"password";});};
+  l.appendChild(c); l.appendChild(document.createTextNode("نمایش رمز"));
+  all[all.length-1].after(l);
+  p.form.addEventListener("reset",function(){all.forEach(function(i){i.type="password";});});
+});
 </script>
 </body>
 </html>
