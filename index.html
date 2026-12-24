@@ -70,6 +70,7 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <label>ایمیل</label><input id="authEmail" type="email" required autocomplete="email">
 <label>رمز عبور</label><input id="authPassword" type="password" minlength="6" required autocomplete="current-password">
 <div class="row"><button type="submit">ورود</button><button type="button" class="secondary" onclick="signUp()">ساخت حساب</button><button type="button" class="light" onclick="forgotPassword()">فراموشی رمز</button></div>
+<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px;font-weight:normal"><input id="authConsent" type="checkbox" style="width:auto;margin:6px 0 0;flex:none"><span>برای ساخت حساب: ایمیل و رمز عبور برای ورود، و اطلاعاتی که ثبت می‌کنم (مانند نام، تلفن، نشانی، موقعیت و عکس) برای نمایش فروشگاه یا شغل من ذخیره می‌شود. <a href="privacy.html">حریم خصوصی</a> را خواندم و می‌پذیرم.</span></label>
 </form><div id="authMessage" class="info" role="status"></div>
 </section>
 
@@ -229,7 +230,7 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <section class="card pub"><h2>درباره هم‌قیمت</h2><p class="info">هم‌قیمت برای مقایسه قیمت‌های اعلام‌شده توسط فروشگاه‌ها ساخته شده است. پیش از خرید، قیمت و موجودی را با فروشگاه بررسی کنید. هم‌قیمت فروشنده کالا نیست.</p></section>
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<footer>هم‌قیمت | مقایسه هوشمند قیمت‌ها<br><a href="https://www.instagram.com/hamghaimat.ir/" target="_blank" rel="noopener">📷 اینستاگرام هم‌قیمت</a></footer>
+<footer>هم‌قیمت | مقایسه هوشمند قیمت‌ها<br><a href="https://www.instagram.com/hamghaimat.ir/" target="_blank" rel="noopener">📷 اینستاگرام هم‌قیمت</a><br>پشتیبانی: <a href="mailto:abedinbalabar@gmail.com">abedinbalabar@gmail.com</a><br><a href="tel:09937912137">📞 ۰۹۹۳۷۹۱۲۱۳۷</a><br><a href="privacy.html">حریم خصوصی</a></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 "use strict";
@@ -358,6 +359,7 @@ function fillAllSelects(){
 async function signUp(){
  const email=$("authEmail").value.trim(),password=$("authPassword").value;
  if(!email||password.length<6){$("authMessage").textContent="ایمیل معتبر و رمز حداقل ۶ کاراکتری وارد کن.";return;}
+ if(!$("authConsent").checked){$("authMessage").textContent="برای ساخت حساب، تیک پذیرش حریم خصوصی را بزن.";return;}
  $("authMessage").textContent="در حال ساخت حساب...";
  const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:SITE_URL}});
  if(error){$("authMessage").textContent="خطا: "+error.message;return;}
@@ -706,6 +708,7 @@ function distText(k){return k<1?(Math.max(10,Math.round(k*100)*10)).toLocaleStri
 function getPos(){
  return new Promise((ok,no)=>{
   if(!navigator.geolocation){no(new Error("این مرورگر موقعیت‌یابی ندارد."));return;}
+  if(!confirm("برای نمایش نزدیک‌ترین فروشگاه‌ها یا ثبت محل فروشگاه/شغل، به موقعیت گوشی نیاز است. اجازه می‌دهی؟")){no(new Error("موقعیت گرفته نشد."));return;}
   navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),
    e=>no(new Error(e.code===1?"اجازه دسترسی به موقعیت داده نشد.":"موقعیت پیدا نشد؛ GPS گوشی را روشن کن و دوباره بزن.")),
    {enableHighAccuracy:true,timeout:15000,maximumAge:0});
