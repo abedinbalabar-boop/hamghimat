@@ -75,11 +75,39 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <div id="resetMessage" class="info"></div>
 </section>
 
-<div class="row" style="margin-bottom:12px"><button type="button" id="nearBtn">📍 نزدیک‌ترین فروشگاه‌ها</button><a href="https://www.instagram.com/hamghaimat.ir/" target="_blank" rel="noopener">📷 ما در اینستاگرام</a></div>
+<div class="row" style="margin-bottom:12px"><button type="button" id="nearBtn">📍 نزدیک‌ترین فروشگاه‌ها</button><button type="button" class="light" onclick="document.getElementById('bizSection').scrollIntoView({behavior:'smooth'})">💼 مشاغل و خدمات</button><a href="https://www.instagram.com/hamghaimat.ir/" target="_blank" rel="noopener">📷 ما در اینستاگرام</a></div>
 
 <section id="adsSection" class="card hidden"><h2>تبلیغات فروشگاه‌ها</h2><div id="ads" class="ads"></div></section>
 
 <div id="results"></div>
+
+<section id="bizSection" class="card">
+<h2>💼 مشاغل و خدمات</h2>
+<p class="info">آرایشگاه، تعمیرکار، آموزشگاه و سایر مشاغل شهر خود را پیدا کن.</p>
+<input id="bizSearch" placeholder="نام، نوع شغل یا شهر..." autocomplete="off">
+<div class="filters">
+<div><label>شهر</label><select id="bizFCity"><option value="">همه شهرها</option></select></div>
+<div><label>نوع شغل</label><select id="bizFCategory"><option value="">همه مشاغل</option></select></div>
+</div>
+<div id="bizList"></div>
+<button type="button" id="bizOpen">➕ ثبت رایگان شغل من</button>
+<div id="bizBox" class="hidden">
+<hr><h3>ثبت شغل من</h3>
+<p class="info">پس از تأیید مدیریت نمایش داده می‌شود. هر حساب حداکثر ۳ شغل. فقط عکسی بگذار که حق استفاده از آن را داری.</p>
+<form id="bizForm">
+<label>نوع شغل</label><select id="bizCategory" required></select>
+<label>نام کسب‌وکار</label><input id="bizTitle" required maxlength="100" placeholder="مثلاً آرایشگاه زنانه گل">
+<label>استان</label><input id="bizProvince" required maxlength="60">
+<label>شهر</label><input id="bizCity" required maxlength="60">
+<label>آدرس (اختیاری)</label><textarea id="bizAddress" maxlength="300"></textarea>
+<label>شماره تماس</label><input id="bizPhone" inputmode="tel" required maxlength="30">
+<label>آیدی اینستاگرام (اختیاری)</label><input id="bizInstagram" dir="ltr">
+<label>توضیح خدمات (اختیاری)</label><textarea id="bizText" maxlength="500"></textarea>
+<label>عکس‌ها (اختیاری، تا ۵ عکس را با هم انتخاب کن)</label><input id="bizFile" type="file" accept="image/*" multiple>
+<button type="submit">ارسال</button>
+</form><div id="myBiz"></div>
+</div>
+</section>
 
 <section id="userPanel" class="card hidden">
 <h2>حساب من</h2>
@@ -121,6 +149,7 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <label>روش پرداخت</label><select id="sellerPayment"><option value="cash">نقدی</option><option value="installment">اقساطی</option><option value="both">نقدی و اقساطی</option></select>
 <label>شرایط فروش</label><textarea id="sellerTerms"></textarea>
 <label>پایان تخفیف (اختیاری)</label><input id="sellerDiscountEnd" type="datetime-local">
+<label>عکس‌های کالا (اختیاری، تا ۵ عکس)</label><input id="sellerPhotos" type="file" accept="image/*" multiple>
 <button type="submit">ثبت کالا و قیمت</button>
 </form>
 </div>
@@ -141,7 +170,7 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <label>فروشگاه من</label><select id="adStore" required></select>
 <label>عنوان تبلیغ</label><input id="adTitle" required maxlength="100" placeholder="مثلاً حراج زمستانه">
 <label>توضیح کوتاه (اختیاری)</label><textarea id="adText" maxlength="300"></textarea>
-<label>عکس یا فیلم</label><input id="adFile" type="file" accept="image/*,video/mp4,video/webm" required>
+<label>تا ۵ عکس (با هم انتخاب کن) یا یک فیلم</label><input id="adFile" type="file" accept="image/*,video/mp4,video/webm" multiple required>
 <button type="submit">ارسال تبلیغ</button>
 </form><div id="myAds"></div>
 </div>
@@ -170,10 +199,11 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <div class="card">
 <h2>ثبت قیمت</h2>
 <form id="adminPriceForm" class="grid">
-<div><label>فروشگاه تأییدشده</label><select id="adminPriceStore" required></select></div><div><label>کالا</label><select id="adminPriceProduct" required></select></div><div><label>قیمت (تومان)</label><input id="adminPrice" type="text" inputmode="numeric" required></div><div><label>تخفیف (تومان)</label><input id="adminDiscount" type="text" inputmode="numeric" value="0"></div><div><label>روش پرداخت</label><select id="adminPayment"><option value="cash">نقدی</option><option value="installment">اقساطی</option><option value="both">نقدی و اقساطی</option></select></div><div><label>پایان تخفیف</label><input id="adminDiscountEnd" type="datetime-local"></div><div style="grid-column:1/-1"><label>شرایط فروش</label><textarea id="adminTerms"></textarea></div><div><button type="submit">ثبت قیمت</button></div>
+<div><label>فروشگاه تأییدشده</label><select id="adminPriceStore" required></select></div><div><label>کالا</label><select id="adminPriceProduct" required></select></div><div><label>قیمت (تومان)</label><input id="adminPrice" type="text" inputmode="numeric" required></div><div><label>تخفیف (تومان)</label><input id="adminDiscount" type="text" inputmode="numeric" value="0"></div><div><label>روش پرداخت</label><select id="adminPayment"><option value="cash">نقدی</option><option value="installment">اقساطی</option><option value="both">نقدی و اقساطی</option></select></div><div><label>پایان تخفیف</label><input id="adminDiscountEnd" type="datetime-local"></div><div style="grid-column:1/-1"><label>شرایط فروش</label><textarea id="adminTerms"></textarea></div><div style="grid-column:1/-1"><label>عکس‌های کالا (اختیاری، تا ۵ عکس)</label><input id="adminPhotos" type="file" accept="image/*" multiple></div><div><button type="submit">ثبت قیمت</button></div>
 </form>
 </div>
 <div class="card"><h2>تبلیغات فروشگاه‌ها</h2><div id="adminAds" class="info"></div></div>
+<div class="card"><h2>مشاغل و خدمات</h2><div id="adminBiz" class="info"></div></div>
 <div class="card"><h2>گزارش‌های قیمت اشتباه</h2><div id="adminReports" class="info"></div></div>
 <div class="card"><h2>همه قیمت‌ها</h2><div id="adminPrices"></div></div>
 </section>
@@ -216,7 +246,7 @@ async function guard(btn,fn){if(btn)btn.disabled=true;try{return await fn();}cat
 async function loadPublicData(){
  $("status").textContent="در حال دریافت قیمت‌ها...";
  const [p,s,g]=await Promise.all([
-  db.from("prices").select("id,store_id,product_id,price,discount,payment_type,payment_terms,discount_ends_at,is_active,created_at,stores(id,name,province,city,approval_status,phone,address,instagram,lat,lng),products(id,name,category,brand,model,warranty,stock_status)").eq("is_active",true).order("created_at",{ascending:false}).limit(2000),
+  db.from("prices").select("id,store_id,product_id,price,discount,payment_type,payment_terms,discount_ends_at,is_active,created_at,photo_paths,stores(id,name,province,city,approval_status,phone,address,instagram,lat,lng),products(id,name,category,brand,model,warranty,stock_status)").eq("is_active",true).order("created_at",{ascending:false}).limit(2000),
   db.from("stores").select("id,name,province,city,approval_status").order("name"),
   db.from("products").select("id,name,category,brand,model,warranty,stock_status").order("name")
  ]);
@@ -285,6 +315,7 @@ function offerHtml(x,best){
  const s=x.stores,d=effDiscount(x),fin=finalPrice(x);
  return `<div class="offer${best?" best":""}"><div class="row"><div><b>${safe(s.name)}</b> <span class="info">— ${safe(s.city||"—")}</span>${best?' <span class="tag">ارزان‌ترین</span>':""}</div><div class="p">${money(fin)}</div></div>
  <div class="info">${d?`قبل از تخفیف: <s>${money(x.price)}</s> | تخفیف: ${money(d)}<br>`:""}پرداخت: ${safe(paymentLabel(x.payment_type))}${x.payment_terms?" | شرایط: "+safe(x.payment_terms):""}${x.discount_ends_at&&d?"<br>پایان تخفیف: "+safe(new Date(x.discount_ends_at).toLocaleString("fa-IR")):""}<br>ثبت قیمت: ${ageHtml(x.created_at)}${s.address?"<br>آدرس: "+safe(s.address):""}${myPos&&hasPos(s)?"<br>فاصله تقریبی: "+distText(distKm(s)):""}</div>
+ ${gallery("biz",x.photo_paths,x.products.name)}
  ${contactHtml(x,s,fin)}
  <button class="secondary" data-act="reviews" data-store="${safe(x.store_id)}" data-price="${safe(x.id)}">امتیاز و نظر</button><div id="review-${safe(x.id)}" class="hidden"></div></div>`;
 }
@@ -341,7 +372,7 @@ async function refreshAuth(){
  $("loginButton").classList.toggle("hidden",!!currentUser);$("logoutButton").classList.toggle("hidden",!currentUser);
  $("accountStatus").textContent=currentUser?"واردشده: "+currentUser.email:"برای امکانات بیشتر وارد حساب شو.";
  $("userPanel").classList.toggle("hidden",!currentUser);$("sellerPanel").classList.toggle("hidden",!currentUser);
- if(!currentUser){isAdmin=false;$("adminPanel").classList.add("hidden");return;}
+ if(!currentUser){isAdmin=false;$("adminPanel").classList.add("hidden");$("bizBox").classList.add("hidden");$("myBiz").innerHTML="";return;}
  await checkAdmin();await refreshPrivate();
 }
 async function checkAdmin(){
@@ -354,6 +385,7 @@ async function checkAdmin(){
 }
 async function refreshPrivate(){
  if(!currentUser)return;
+ loadMyBiz();if(isAdmin)loadAdminBiz();
  await Promise.all([loadSellerData(),loadMyAlerts(),loadMyAds(),isAdmin?loadAdminData():null]);
 }
 async function logout(){await db.auth.signOut();currentUser=null;isAdmin=false;await refreshAuth();toast("از حساب خارج شدی.");}
@@ -429,14 +461,16 @@ async function loadSellerData(){
 }
 function productRow(prefix){return {name:$(prefix+"Name").value.trim(),brand:$(prefix+"Brand").value.trim()||null,category:$(prefix+"Category").value,model:$(prefix+"Model").value.trim()||null,warranty:$(prefix+"Warranty").value.trim()||null,stock_status:$(prefix+"Stock").value};}
 function dupProduct(row){const k=norm([row.name,row.brand,row.model].join("|"));return products.find(p=>norm([p.name,p.brand,p.model].join("|"))===k);}
-async function submitPrice(storeId,productId,price,discount,payment,terms,end,btn){
+async function submitPrice(storeId,productId,price,discount,payment,terms,end,btn,files=[]){
  if(!storeId||!productId||!Number.isFinite(price)||price<=0||!Number.isFinite(discount)||discount<0||discount>price){toast("اطلاعات قیمت یا تخفیف معتبر نیست.",true);return false;}
  if(end&&discount===0){toast("برای تاریخ پایان تخفیف، مقدار تخفیف را وارد کن.",true);return false;}
+ if(!checkPhotos(files))return false;
  return guard(btn,async()=>{
+  const photos=await uploadPhotos("biz",files);if(!photos)return false;
   // قیمت‌های فعال قبلی همین فروشگاه و کالا غیرفعال می‌شوند تا فقط یک قیمت جاری بماند
   await db.from("prices").update({is_active:false}).eq("store_id",storeId).eq("product_id",productId).eq("is_active",true);
-  const {error}=await db.from("prices").insert({store_id:storeId,product_id:productId,price,discount,payment_type:payment,payment_terms:terms||null,discount_ends_at:end?new Date(end).toISOString():null,is_active:true});
-  if(error){toast("ثبت قیمت ناموفق: "+error.message,true);return false;}
+  const {error}=await db.from("prices").insert({store_id:storeId,product_id:productId,price,discount,payment_type:payment,payment_terms:terms||null,discount_ends_at:end?new Date(end).toISOString():null,is_active:true,photo_paths:photos});
+  if(error){if(photos.length)await db.storage.from("biz").remove(photos);toast("ثبت قیمت ناموفق: "+error.message,true);return false;}
   toast("قیمت ثبت شد.");await loadPublicData();return true;
  });
 }
@@ -453,7 +487,7 @@ $("sellerPriceForm").addEventListener("submit",async e=>{
    if(!createdId)return;productId=createdId;
   }
  }
- const ok=await submitPrice($("sellerPriceStore").value,productId,num($("sellerPrice").value),num($("sellerDiscount").value||0),$("sellerPayment").value,$("sellerTerms").value.trim(),$("sellerDiscountEnd").value||null,btn);
+ const ok=await submitPrice($("sellerPriceStore").value,productId,num($("sellerPrice").value),num($("sellerDiscount").value||0),$("sellerPayment").value,$("sellerTerms").value.trim(),$("sellerDiscountEnd").value||null,btn,[...$("sellerPhotos").files]);
  if(ok){e.target.reset();$("sellerDiscount").value="0";sellerProductOptions();}
 });
 
@@ -588,7 +622,7 @@ $("adminProductForm").addEventListener("submit",async e=>{
  await guard(e.submitter,async()=>{const {error}=await db.from("products").insert(row);if(error){toast("ثبت کالا ناموفق: "+error.message,true);return;}e.target.reset();await loadPublicData();toast("کالا ثبت شد.");});
 });
 $("adminPriceForm").addEventListener("submit",async e=>{
- e.preventDefault();if(!isAdmin)return;const ok=await submitPrice($("adminPriceStore").value,$("adminPriceProduct").value,num($("adminPrice").value),num($("adminDiscount").value||0),$("adminPayment").value,$("adminTerms").value.trim(),$("adminDiscountEnd").value||null,e.submitter);if(ok){e.target.reset();$("adminDiscount").value="0";}
+ e.preventDefault();if(!isAdmin)return;const ok=await submitPrice($("adminPriceStore").value,$("adminPriceProduct").value,num($("adminPrice").value),num($("adminDiscount").value||0),$("adminPayment").value,$("adminTerms").value.trim(),$("adminDiscountEnd").value||null,e.submitter,[...$("adminPhotos").files]);if(ok){e.target.reset();$("adminDiscount").value="0";}
 });
 $("adminStoreFilter").addEventListener("change",renderAdminStores);
 function renderAdminStores(){
@@ -744,8 +778,30 @@ if(sharedQuery)$("search").value=sharedQuery.slice(0,100);
 /* ---------- تبلیغات ---------- */
 const AD_BUCKET="ads",AD_VIDEO_MB=15;
 let ads=[];
+async function uploadPhotos(bucket,files){
+ const paths=[];
+ try{
+  for(const [i,f] of files.entries()){
+   const path=currentUser.id+"/"+Date.now()+"-"+i+".jpg";
+   const up=await db.storage.from(bucket).upload(path,await shrinkImage(f),{contentType:"image/jpeg",cacheControl:"31536000"});
+   if(up.error)throw up.error;
+   paths.push(path);
+  }
+ }catch(err){if(paths.length)await db.storage.from(bucket).remove(paths);toast("آپلود عکس ناموفق: "+(err.message||err),true);return null;}
+ return paths;
+}
+function checkPhotos(files){
+ if(files.length>5){toast("حداکثر ۵ عکس انتخاب کن.",true);return false;}
+ if(files.some(f=>!f.type.startsWith("image/"))){toast("فقط فایل عکس انتخاب کن.",true);return false;}
+ return true;
+}
+function gallery(bucket,list,alt){
+ if(!list||!list.length)return "";
+ return '<div class="ads">'+list.map(p=>{const u=safe(db.storage.from(bucket).getPublicUrl(p).data.publicUrl);return `<a href="${u}" target="_blank" rel="noopener" style="flex:0 0 ${list.length>1?"80%":"100%"};scroll-snap-align:start"><img src="${u}" alt="${safe(alt)}" loading="lazy" style="width:100%;height:200px;object-fit:contain;border-radius:8px;background:#2a2118"></a>`;}).join("")+'</div>';
+}
 function adUrl(path){return db.storage.from(AD_BUCKET).getPublicUrl(path).data.publicUrl;}
 function adMedia(a){
+ if(a.media_type!=="video"&&a.extra_paths&&a.extra_paths.length)return gallery(AD_BUCKET,[a.media_path,...a.extra_paths],a.title);
  const u=safe(adUrl(a.media_path));
  return a.media_type==="video"?`<video src="${u}#t=0.1" controls playsinline preload="metadata"></video>`:`<img src="${u}" alt="${safe(a.title)}" loading="lazy">`;
 }
@@ -754,7 +810,7 @@ function adStatus(a){
  return ({pending:"در انتظار تأیید",approved:"در حال نمایش",rejected:"رد شده"})[a.status]||a.status;
 }
 async function loadAds(){
- const {data,error}=await db.from("store_ads").select("id,title,body,media_path,media_type,stores(name,city,phone,instagram,approval_status)").eq("status","approved").gt("ends_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(20);
+ const {data,error}=await db.from("store_ads").select("id,title,body,media_path,media_type,extra_paths,stores(name,city,phone,instagram,approval_status)").eq("status","approved").gt("ends_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(20);
  ads=error?[]:(data||[]).filter(a=>a.stores&&a.stores.approval_status==="approved");
  renderAds();
 }
@@ -780,28 +836,31 @@ async function shrinkImage(file){
 }
 $("adForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!currentUser)return;
- const storeId=$("adStore").value,title=$("adTitle").value.trim(),file=$("adFile").files[0],btn=e.submitter;
+ const storeId=$("adStore").value,title=$("adTitle").value.trim(),files=[...$("adFile").files],file=files[0],btn=e.submitter;
  if(!storeId||!title||!file){toast("فروشگاه، عنوان و فایل را کامل کن.",true);return;}
  const isVideo=file.type==="video/mp4"||file.type==="video/webm";
+ if(files.length>1&&(files.length>5||files.some(f=>!f.type.startsWith("image/")))){toast("یا تا ۵ عکس انتخاب کن، یا فقط یک فیلم.",true);return;}
  if(!isVideo&&!file.type.startsWith("image/")){toast("فقط عکس، MP4 یا WebM قابل قبول است.",true);return;}
  if(isVideo&&file.size>AD_VIDEO_MB*1024*1024){toast("حجم فیلم باید حداکثر ۱۵ مگابایت باشد.",true);return;}
  await guard(btn,async()=>{
   btn.textContent="در حال آپلود...";
   try{
-   const blob=isVideo?file:await shrinkImage(file);
-   const ext=isVideo?(file.type==="video/webm"?"webm":"mp4"):"jpg";
-   const path=currentUser.id+"/"+Date.now()+"."+ext;
-   const up=await db.storage.from(AD_BUCKET).upload(path,blob,{contentType:isVideo?file.type:"image/jpeg",cacheControl:"31536000"});
-   if(up.error){toast("آپلود ناموفق: "+up.error.message,true);return;}
-   const {error}=await db.from("store_ads").insert({store_id:storeId,user_id:currentUser.id,title,body:$("adText").value.trim()||null,media_path:path,media_type:isVideo?"video":"image"});
-   if(error){await db.storage.from(AD_BUCKET).remove([path]);toast("ثبت تبلیغ ناموفق: "+error.message,true);return;}
+   let paths;
+   if(isVideo){
+    const path=currentUser.id+"/"+Date.now()+"."+(file.type==="video/webm"?"webm":"mp4");
+    const up=await db.storage.from(AD_BUCKET).upload(path,file,{contentType:file.type,cacheControl:"31536000"});
+    if(up.error){toast("آپلود ناموفق: "+up.error.message,true);return;}
+    paths=[path];
+   }else{paths=await uploadPhotos(AD_BUCKET,files);if(!paths)return;}
+   const {error}=await db.from("store_ads").insert({store_id:storeId,user_id:currentUser.id,title,body:$("adText").value.trim()||null,media_path:paths[0],extra_paths:paths.slice(1),media_type:isVideo?"video":"image"});
+   if(error){await db.storage.from(AD_BUCKET).remove(paths);toast("ثبت تبلیغ ناموفق: "+error.message,true);return;}
    e.target.reset();toast("تبلیغ ارسال شد. تبلیغ فروشگاه مورداعتماد فوراً و بقیه پس از تأیید مدیریت نمایش داده می‌شود.");await loadAds();await loadMyAds();if(isAdmin)await loadAdminAds();
   }finally{btn.textContent="ارسال تبلیغ";}
  });
 });
 function adRow(a,admin){
  const id=safe(a.id);
- return `<div class="notice"><div class="ad">${adMedia(a)}</div><b>${safe(a.title)}</b> — ${safe(a.stores?.name)} — ${safe(adStatus(a))}${a.body?"<br>"+safe(a.body):""}<br>${admin?`<button data-act="adstatus" data-id="${id}" data-status="approved">تأیید (۳۰ روز)</button><button class="secondary" data-act="adstatus" data-id="${id}" data-status="rejected">رد</button>`:""}<button class="danger" data-act="delad" data-id="${id}" data-path="${safe(a.media_path)}">حذف</button></div>`;
+ return `<div class="notice"><div class="ad">${adMedia(a)}</div><b>${safe(a.title)}</b> — ${safe(a.stores?.name)} — ${safe(adStatus(a))}${a.body?"<br>"+safe(a.body):""}<br>${admin?`<button data-act="adstatus" data-id="${id}" data-status="approved">تأیید (۳۰ روز)</button><button class="secondary" data-act="adstatus" data-id="${id}" data-status="rejected">رد</button>`:""}<button class="danger" data-act="delad" data-id="${id}" data-path="${safe([a.media_path,...(a.extra_paths||[])].join("|"))}">حذف</button></div>`;
 }
 async function loadMyAds(){
  if(!currentUser)return;
@@ -822,7 +881,7 @@ async function setAdStatus(id,status){
 }
 async function deleteAd(id,path){
  if(!confirm("این تبلیغ حذف شود؟"))return;
- const f=await db.storage.from(AD_BUCKET).remove([path]);
+ const f=await db.storage.from(AD_BUCKET).remove(path.split("|"));
  if(f.error){toast("حذف فایل ناموفق: "+f.error.message,true);return;}
  const {error}=await db.from("store_ads").delete().eq("id",id);
  if(error){toast("حذف ناموفق: "+error.message,true);return;}
@@ -837,10 +896,109 @@ const actions={
  report:d=>reportPrice(d.id),delreport:d=>deleteReport(d.id),share:d=>sharePrice(d.id),copylink:d=>copyLink(d.id),
  mystoreloc:d=>setMyStoreLoc(d.id),mystoresave:d=>saveMyStore(d.id),
  adstatus:d=>setAdStatus(d.id,d.status),trust:d=>toggleTrust(d.id),delad:d=>deleteAd(d.id,d.path),
+ bizstatus:d=>setBizStatus(d.id,d.status),delbiz:d=>deleteBiz(d.id,d.path),
  pricepage:d=>{adminPricePage=Math.max(0,adminPricePage+Number(d.dir));return loadAdminData();}
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||!actions[b.dataset.act])return;guard(b,()=>actions[b.dataset.act](b.dataset));});
 document.addEventListener("submit",e=>{const f=e.target.closest("form[data-form='review']");if(!f)return;e.preventDefault();if(!currentUser){showAuth();return;}guard(f.querySelector("button"),()=>submitReview(f));});
+
+/* ---------- مشاغل و خدمات ---------- */
+const BIZ_BUCKET="biz";
+const bizCats=["آرایشگاه زنانه","آرایشگاه مردانه","سالن زیبایی و ناخن","خیاطی","تعمیرکار خانگی","تعمیر موبایل و کامپیوتر","تعمیرگاه خودرو","ساختمان و دکوراسیون","آموزشگاه","پزشکی و سلامت","رستوران و کافه","عکاسی و مراسم","حمل‌ونقل","سایر خدمات"];
+let bizRows=[];
+const BIZ_MAX_PHOTOS=5;
+function bizImg(b){
+ const list=b.photo_paths||[];if(!list.length)return "";
+ return '<div class="ads">'+list.map(p=>{const u=safe(db.storage.from(BIZ_BUCKET).getPublicUrl(p).data.publicUrl);return `<a href="${u}" target="_blank" rel="noopener" style="flex:0 0 ${list.length>1?"80%":"100%"};scroll-snap-align:start"><img src="${u}" alt="${safe(b.title)}" loading="lazy" style="width:100%;height:220px;object-fit:contain;border-radius:8px;background:#2a2118"></a>`;}).join("")+'</div>';
+}
+function bizBody(b){
+ return `${bizImg(b)}<h3>${safe(b.title)}</h3><span class="tag">${safe(b.category)}</span><div class="info">${safe(b.province)}، ${safe(b.city)}${b.address?"<br>"+safe(b.address):""}${b.body?"<br>"+safe(b.body):""}</div>`;
+}
+function renderBiz(){
+ const q=norm($("bizSearch").value.trim()).split(" ").filter(Boolean),city=$("bizFCity").value,cat=$("bizFCategory").value;
+ const rows=bizRows.filter(b=>{
+  if(city&&b.city!==city)return false;
+  if(cat&&b.category!==cat)return false;
+  const t=norm([b.title,b.category,b.city,b.province,b.body].join(" "));
+  return q.every(w=>t.includes(w));
+ });
+ $("bizList").innerHTML=rows.map(b=>{
+  const tel=telNumber(b.phone),ig=igName(b.instagram);
+  return `<div class="offer">${bizBody(b)}<div>${tel?`<a href="tel:${safe(tel)}" style="margin-left:14px;font-weight:bold">📞 تماس</a>`:""}${ig?`<a href="https://www.instagram.com/${safe(encodeURIComponent(ig))}/" target="_blank" rel="noopener" style="font-weight:bold">📷 اینستاگرام</a>`:""}</div></div>`;
+ }).join("")||'<p class="info">موردی پیدا نشد.</p>';
+}
+async function loadBiz(){
+ const {data,error}=await db.from("businesses").select("id,title,category,province,city,address,phone,instagram,body,photo_paths").eq("status","approved").order("created_at",{ascending:false}).limit(500);
+ if(error){$("bizList").innerHTML='<p class="info">خطا در دریافت مشاغل: '+safe(error.message)+"</p>";return;}
+ bizRows=data||[];
+ const old=$("bizFCity").value,cities=[...new Set(bizRows.map(b=>b.city))].sort((a,b)=>a.localeCompare(b,"fa"));
+ $("bizFCity").innerHTML='<option value="">همه شهرها</option>'+cities.map(c=>`<option>${safe(c)}</option>`).join("");
+ $("bizFCity").value=cities.includes(old)?old:"";
+ renderBiz();
+}
+function bizRow(b,admin){
+ const id=safe(b.id),st=({pending:"در انتظار تأیید",approved:"در حال نمایش",rejected:"رد شده"})[b.status]||b.status;
+ return `<div class="notice">${bizBody(b)}<div class="info">تلفن: ${safe(b.phone)} — وضعیت: <b>${safe(st)}</b></div>${admin?`<button data-act="bizstatus" data-id="${id}" data-status="approved">تأیید</button><button class="secondary" data-act="bizstatus" data-id="${id}" data-status="rejected">رد</button>`:""}<button class="danger" data-act="delbiz" data-id="${id}" data-path="${safe((b.photo_paths||[]).join("|"))}">حذف</button></div>`;
+}
+async function loadMyBiz(){
+ if(!currentUser)return;
+ const {data,error}=await db.from("businesses").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+ $("myBiz").innerHTML=error?'<div class="notice bad">خطا: '+safe(error.message)+"</div>":(data||[]).map(b=>bizRow(b,false)).join("");
+}
+async function loadAdminBiz(){
+ if(!isAdmin)return;
+ const {data,error}=await db.from("businesses").select("*").order("created_at",{ascending:false}).limit(100);
+ const list=(data||[]).sort((a,b)=>(b.status==="pending")-(a.status==="pending"));
+ $("adminBiz").innerHTML=error?"خطا: "+safe(error.message):list.map(b=>bizRow(b,true)).join("")||"شغلی ثبت نشده.";
+}
+async function setBizStatus(id,status){
+ if(!isAdmin)return;
+ const {error}=await db.from("businesses").update({status}).eq("id",id);
+ if(error){toast("تغییر وضعیت ناموفق: "+error.message,true);return;}
+ toast("ذخیره شد.");await Promise.all([loadBiz(),loadAdminBiz(),loadMyBiz()]);
+}
+async function deleteBiz(id,path){
+ if(!confirm("این شغل حذف شود؟"))return;
+ const {error}=await db.from("businesses").delete().eq("id",id);
+ if(error){toast("حذف ناموفق: "+error.message,true);return;}
+ if(path)await db.storage.from(BIZ_BUCKET).remove(path.split("|"));
+ await Promise.all([loadBiz(),loadMyBiz(),isAdmin?loadAdminBiz():null]);
+}
+$("bizCategory").innerHTML='<option value="">انتخاب کن</option>'+bizCats.map(c=>`<option>${safe(c)}</option>`).join("");
+$("bizFCategory").innerHTML='<option value="">همه مشاغل</option>'+bizCats.map(c=>`<option>${safe(c)}</option>`).join("");
+$("bizSearch").addEventListener("input",renderBiz);
+$("bizFCity").addEventListener("change",renderBiz);
+$("bizFCategory").addEventListener("change",renderBiz);
+$("bizOpen").addEventListener("click",()=>{
+ if(!currentUser){showAuth();$("authMessage").textContent="برای ثبت شغل وارد حساب شو یا حساب بساز.";return;}
+ $("bizBox").classList.toggle("hidden");
+});
+$("bizForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!currentUser)return;
+ const form=e.target,btn=e.submitter,files=[...$("bizFile").files];
+ const row={user_id:currentUser.id,category:$("bizCategory").value,title:$("bizTitle").value.trim(),province:$("bizProvince").value.trim(),city:$("bizCity").value.trim(),address:$("bizAddress").value.trim()||null,phone:$("bizPhone").value.trim(),instagram:igName($("bizInstagram").value)||null,body:$("bizText").value.trim()||null};
+ if(!row.category||!row.title||!row.province||!row.city||!row.phone){toast("موارد ضروری را کامل کن.",true);return;}
+ if(!igValid($("bizInstagram").value)){toast("آیدی اینستاگرام درست نیست.",true);return;}
+ if(files.length>BIZ_MAX_PHOTOS){toast("حداکثر ۵ عکس انتخاب کن.",true);return;}
+ if(files.some(f=>!f.type.startsWith("image/"))){toast("فقط فایل عکس انتخاب کن.",true);return;}
+ await guard(btn,async()=>{
+  const paths=[],undo=async()=>{if(paths.length)await db.storage.from(BIZ_BUCKET).remove(paths);};
+  let done=false;btn.textContent="در حال ارسال...";
+  try{
+   for(const [i,f] of files.entries()){
+    const path=currentUser.id+"/"+Date.now()+"-"+i+".jpg";
+    const up=await db.storage.from(BIZ_BUCKET).upload(path,await shrinkImage(f),{contentType:"image/jpeg"});
+    if(up.error){toast("آپلود عکس ناموفق: "+up.error.message,true);return;}
+    paths.push(path);
+   }
+   const {error}=await db.from("businesses").insert({...row,photo_paths:paths});
+   if(error){toast("ثبت ناموفق: "+error.message,true);return;}
+   done=true;
+  }finally{btn.textContent="ارسال";if(!done)await undo();}
+  form.reset();toast("ثبت شد و پس از تأیید مدیریت نمایش داده می‌شود.");await loadMyBiz();if(isAdmin)await loadAdminBiz();
+ });
+});
+loadBiz();
 
 /* ---------- شروع ---------- */
 fillCategories("spCategory");fillCategories("apCategory");fillCategories("bulkCategory");
