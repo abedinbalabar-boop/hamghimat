@@ -31,6 +31,9 @@ textarea{min-height:80px}label{font-size:13px;color:#5e5039}.card{background:var
 .toast.show{opacity:1;transform:translateX(-50%)}.toast.bad{background:#a32d2d}
 .ads{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.ad{flex:0 0 85%;max-width:360px;scroll-snap-align:start;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--card)}
 .ad img,.ad video{width:100%;height:200px;object-fit:contain;border-radius:8px;background:#2a2118}
+body.mine .pub{display:none!important}body:not(.mine) .mine-only{display:none!important}
+summary{cursor:pointer;display:inline-block;background:var(--soft);color:var(--softink);padding:8px 14px;border-radius:10px;margin:6px 0}
+.quick{position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:5}
 footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 </style>
 </head>
@@ -40,6 +43,7 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <p>مقایسه قیمت کالاها در فروشگاه‌های سراسر ایران</p>
 <div class="tabs">
 <button id="loginButton" class="secondary" onclick="showAuth()">ورود / ثبت‌نام</button>
+<button id="panelButton" class="hidden" onclick="togglePanel()">👤 پنل من</button>
 <button id="logoutButton" class="secondary hidden" onclick="logout()">خروج</button>
 <button id="installButton" class="light hidden" onclick="installApp()">نصب اپ هم‌قیمت</button>
 </div>
@@ -47,7 +51,7 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 </header>
 <main>
 <noscript><div class="notice bad">برای استفاده از هم‌قیمت باید جاوااسکریپت فعال باشد.</div></noscript>
-<section class="card">
+<section class="card pub">
 <h2>جست‌وجوی کالا</h2>
 <input id="search" placeholder="نام کالا، برند، دسته‌بندی، شهر یا فروشگاه..." autocomplete="off">
 <div class="filters">
@@ -75,13 +79,13 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <div id="resetMessage" class="info"></div>
 </section>
 
-<div class="row" style="margin-bottom:12px"><button type="button" id="nearBtn">📍 نزدیک‌ترین فروشگاه‌ها</button><button type="button" class="light" onclick="document.getElementById('bizSection').scrollIntoView({behavior:'smooth'})">💼 مشاغل و خدمات</button><a href="https://www.instagram.com/hamghaimat.ir/" target="_blank" rel="noopener">📷 ما در اینستاگرام</a></div>
+<div class="row pub" style="margin-bottom:12px"><button type="button" id="nearBtn">📍 نزدیک‌ترین فروشگاه‌ها</button><button type="button" class="light" onclick="document.getElementById('bizSection').scrollIntoView({behavior:'smooth'})">💼 مشاغل و خدمات</button><a href="https://www.instagram.com/hamghaimat.ir/" target="_blank" rel="noopener">📷 ما در اینستاگرام</a></div>
 
-<section id="adsSection" class="card hidden"><h2>تبلیغات فروشگاه‌ها</h2><div id="ads" class="ads"></div></section>
+<section id="adsSection" class="card hidden pub"><h2>تبلیغات فروشگاه‌ها</h2><div id="ads" class="ads"></div></section>
 
-<div id="results"></div>
+<div id="results" class="pub"></div>
 
-<section id="bizSection" class="card">
+<section id="bizSection" class="card pub">
 <h2>💼 مشاغل و خدمات</h2>
 <p class="info">آرایشگاه، تعمیرکار، آموزشگاه و سایر مشاغل شهر خود را پیدا کن.</p>
 <input id="bizSearch" placeholder="نام، نوع شغل یا شهر..." autocomplete="off">
@@ -91,8 +95,22 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 </div>
 <div id="bizList"></div>
 <button type="button" id="bizOpen">➕ ثبت رایگان شغل من</button>
+</section>
+
+<div id="myTop" class="mine-only">
+<div class="row quick"><button type="button" onclick="togglePanel(false)">→ بازگشت به سایت</button></div>
+<div class="card"><h2>👤 پنل من</h2>
+<button type="button" class="light" onclick="goTo('myStoresCard')">🏪 فروشگاه من</button>
+<button type="button" class="light" onclick="goTo('priceCard')">🏷 ثبت قیمت</button>
+<button type="button" class="light" onclick="goTo('adCard')">📣 تبلیغ</button>
+<button type="button" class="light" onclick="goTo('myBizCard')">💼 شغل من</button>
+<button type="button" class="light hidden" id="quickAdmin" onclick="goTo('adminPanel')">⚙ مدیریت</button>
+</div>
+<div class="card" id="myStoresCard"><h2>🏪 فروشگاه‌های من</h2><div id="sellerStores"></div></div>
+<div class="card" id="myBizCard"><h2>💼 شغل‌های من</h2><div id="myBiz"></div>
+<button type="button" id="bizNew">➕ ثبت شغل جدید</button>
 <div id="bizBox" class="hidden">
-<hr><h3>ثبت شغل من</h3>
+<hr><h3 id="bizFormTitle">ثبت شغل من</h3>
 <p class="info">پس از تأیید مدیریت نمایش داده می‌شود. هر حساب حداکثر ۳ شغل. فقط عکسی بگذار که حق استفاده از آن را داری.</p>
 <form id="bizForm">
 <label>نوع شغل</label><select id="bizCategory" required></select>
@@ -105,17 +123,17 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <label>توضیح خدمات (اختیاری)</label><textarea id="bizText" maxlength="500"></textarea>
 <label>عکس‌ها (اختیاری، تا ۵ عکس را با هم انتخاب کن)</label><input id="bizFile" type="file" accept="image/*" multiple>
 <button type="submit">ارسال</button>
-</form><div id="myBiz"></div>
+</form></div>
 </div>
-</section>
+</div>
 
-<section id="userPanel" class="card hidden">
+<section id="userPanel" class="card hidden mine-only">
 <h2>حساب من</h2>
 <div id="adminHelp" class="notice hidden">دسترسی مدیر نداری. اگر صاحب سایت هستی، فایل <b>supabase-security.sql</b> (بخش «مدیر کردن حساب من») را در Supabase اجرا کن. شناسه حساب تو: <code id="myUserId" style="user-select:all"></code></div>
 <h3>هشدارهای قیمت</h3><div id="myAlerts" class="info"></div>
 </section>
 
-<section id="sellerPanel" class="hidden">
+<section id="sellerPanel" class="hidden mine-only">
 <div class="card"><h2>پنل فروشنده</h2><p class="info">فروشگاه خود را ثبت کن. پس از تأیید مدیریت، امکان ثبت قیمت برای فروشگاه فعال می‌شود.</p><div id="sellerNotice" class="notice"></div></div>
 <div class="card">
 <h2>ثبت فروشگاه من</h2>
@@ -128,9 +146,9 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <label>آیدی اینستاگرام فروشگاه (اختیاری)</label><input id="sellerInstagram" dir="ltr" placeholder="shop_name">
 <div class="row"><button type="button" class="light" id="sellerLocBtn">📍 ثبت موقعیت فروشگاه</button><span class="info" id="sellerLocText">وقتی داخل فروشگاه هستی این دکمه را بزن.</span></div>
 <button type="submit">ثبت فروشگاه</button>
-</form><div id="sellerStores"></div>
+</form>
 </div>
-<div class="card">
+<div class="card" id="priceCard">
 <h2>ثبت کالا و قیمت</h2>
 <p class="info">کالا را از فهرست انتخاب کن. اگر کالا در فهرست نیست، گزینه «کالای جدید» را بزن و مشخصاتش را بنویس.</p>
 <form id="sellerPriceForm">
@@ -163,7 +181,7 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <div id="bulkPreview"></div>
 <button type="button" id="bulkConfirm" disabled>ثبت همه ردیف‌های درست</button>
 </div>
-<div class="card">
+<div class="card" id="adCard">
 <h2>تبلیغ فروشگاه با عکس یا فیلم</h2>
 <p class="info">تبلیغ پس از تأیید مدیریت، تا ۳۰ روز نمایش داده می‌شود. هر فروشگاه حداکثر ۳ تبلیغ دارد. حجم فیلم تا ۱۵ مگابایت (MP4 یا WebM). فقط عکس و فیلمی بگذار که حق استفاده از آن را داری.</p>
 <form id="adForm">
@@ -177,7 +195,7 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <div class="card"><h2>قیمت‌های فروشگاه من</h2><div id="sellerPrices"></div></div>
 </section>
 
-<section id="adminPanel" class="hidden">
+<section id="adminPanel" class="hidden mine-only">
 <div class="card"><h2>پنل مدیریت</h2><p class="info">مدیریت فروشگاه‌ها، کالاها و قیمت‌ها. دسترسی واقعی را سیاست‌های دیتابیس (RLS) کنترل می‌کنند.</p></div>
 <div class="card">
 <div class="row"><h2>فروشگاه‌ها و وضعیت تأیید</h2><select id="adminStoreFilter" style="width:auto"><option value="">همه</option><option value="pending">در انتظار تأیید</option><option value="approved">تأیید شده</option><option value="rejected">رد شده</option><option value="suspended">تعلیق شده</option></select></div>
@@ -208,7 +226,7 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <div class="card"><h2>همه قیمت‌ها</h2><div id="adminPrices"></div></div>
 </section>
 
-<section class="card"><h2>درباره هم‌قیمت</h2><p class="info">هم‌قیمت برای مقایسه قیمت‌های اعلام‌شده توسط فروشگاه‌ها ساخته شده است. پیش از خرید، قیمت و موجودی را با فروشگاه بررسی کنید. هم‌قیمت فروشنده کالا نیست.</p></section>
+<section class="card pub"><h2>درباره هم‌قیمت</h2><p class="info">هم‌قیمت برای مقایسه قیمت‌های اعلام‌شده توسط فروشگاه‌ها ساخته شده است. پیش از خرید، قیمت و موجودی را با فروشگاه بررسی کنید. هم‌قیمت فروشنده کالا نیست.</p></section>
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <footer>هم‌قیمت | مقایسه هوشمند قیمت‌ها<br><a href="https://www.instagram.com/hamghaimat.ir/" target="_blank" rel="noopener">📷 اینستاگرام هم‌قیمت</a></footer>
@@ -369,10 +387,10 @@ $("resetForm").addEventListener("submit",async e=>{
 });
 async function refreshAuth(){
  const {data}=await db.auth.getSession();currentUser=data&&data.session?data.session.user:null;
- $("loginButton").classList.toggle("hidden",!!currentUser);$("logoutButton").classList.toggle("hidden",!currentUser);
+ $("loginButton").classList.toggle("hidden",!!currentUser);$("panelButton").classList.toggle("hidden",!currentUser);if(!currentUser)togglePanel(false);$("logoutButton").classList.toggle("hidden",!currentUser);
  $("accountStatus").textContent=currentUser?"واردشده: "+currentUser.email:"برای امکانات بیشتر وارد حساب شو.";
  $("userPanel").classList.toggle("hidden",!currentUser);$("sellerPanel").classList.toggle("hidden",!currentUser);
- if(!currentUser){isAdmin=false;$("adminPanel").classList.add("hidden");$("bizBox").classList.add("hidden");$("myBiz").innerHTML="";return;}
+ if(!currentUser){isAdmin=false;$("adminPanel").classList.add("hidden");resetBizForm();$("myBiz").innerHTML="";return;}
  await checkAdmin();await refreshPrivate();
 }
 async function checkAdmin(){
@@ -380,7 +398,7 @@ async function checkAdmin(){
  isAdmin=!error&&!!data;$("adminPanel").classList.toggle("hidden",!isAdmin);
  if(error)toast("بررسی دسترسی مدیر ناموفق بود: "+error.message,true);
  $("accountStatus").textContent="واردشده: "+currentUser.email+(isAdmin?" (مدیر)":"");
- $("adminHelp").classList.toggle("hidden",isAdmin);
+ $("adminHelp").classList.toggle("hidden",isAdmin);$("quickAdmin").classList.toggle("hidden",!isAdmin);
  $("myUserId").textContent=currentUser.id;
 }
 async function refreshPrivate(){
@@ -757,7 +775,7 @@ async function loadReports(){
 async function deleteReport(id){const {error}=await db.from("price_reports").delete().eq("id",id);if(error){toast(error.message,true);return;}await loadReports();}
 function myStoreForm(s){
  const id=safe(s.id);
- return `<details><summary>ویرایش مشخصات فروشگاه</summary><label>شماره تماس</label><input id="msPhone-${id}" inputmode="tel" value="${safe(s.phone||"")}"><label>آدرس</label><textarea id="msAddress-${id}">${safe(s.address||"")}</textarea><label>آیدی اینستاگرام</label><input id="msIg-${id}" dir="ltr" value="${safe(s.instagram||"")}">
+ return `<details><summary>✏️ ویرایش مشخصات</summary><label>شماره تماس</label><input id="msPhone-${id}" inputmode="tel" value="${safe(s.phone||"")}"><label>آدرس</label><textarea id="msAddress-${id}">${safe(s.address||"")}</textarea><label>آیدی اینستاگرام</label><input id="msIg-${id}" dir="ltr" value="${safe(s.instagram||"")}">
  <div class="row"><button type="button" class="light" data-act="mystoreloc" data-id="${id}">📍 ${hasPos(s)?"تغییر":"ثبت"} موقعیت</button><span class="info" id="msLoc-${id}">${hasPos(s)?"موقعیت ثبت شده است.":"موقعیت ثبت نشده."}</span></div>
  <button type="button" data-act="mystoresave" data-id="${id}">ذخیره</button></details>`;
 }
@@ -896,7 +914,7 @@ const actions={
  report:d=>reportPrice(d.id),delreport:d=>deleteReport(d.id),share:d=>sharePrice(d.id),copylink:d=>copyLink(d.id),
  mystoreloc:d=>setMyStoreLoc(d.id),mystoresave:d=>saveMyStore(d.id),
  adstatus:d=>setAdStatus(d.id,d.status),trust:d=>toggleTrust(d.id),delad:d=>deleteAd(d.id,d.path),
- bizstatus:d=>setBizStatus(d.id,d.status),delbiz:d=>deleteBiz(d.id,d.path),
+ editbiz:d=>editBiz(d.id),bizstatus:d=>setBizStatus(d.id,d.status),delbiz:d=>deleteBiz(d.id,d.path),
  pricepage:d=>{adminPricePage=Math.max(0,adminPricePage+Number(d.dir));return loadAdminData();}
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||!actions[b.dataset.act])return;guard(b,()=>actions[b.dataset.act](b.dataset));});
@@ -905,7 +923,24 @@ document.addEventListener("submit",e=>{const f=e.target.closest("form[data-form=
 /* ---------- مشاغل و خدمات ---------- */
 const BIZ_BUCKET="biz";
 const bizCats=["آرایشگاه زنانه","آرایشگاه مردانه","سالن زیبایی و ناخن","خیاطی","تعمیرکار خانگی","تعمیر موبایل و کامپیوتر","تعمیرگاه خودرو","ساختمان و دکوراسیون","آموزشگاه","پزشکی و سلامت","رستوران و کافه","عکاسی و مراسم","حمل‌ونقل","سایر خدمات"];
-let bizRows=[];
+let bizRows=[],myBizRows=[],editingBiz=null;
+function togglePanel(open){
+ const on=open===undefined?!document.body.classList.contains("mine"):open;
+ document.body.classList.toggle("mine",on&&!!currentUser);
+ $("panelButton").textContent=on&&currentUser?"→ بازگشت به سایت":"👤 پنل من";
+ window.scrollTo(0,0);
+}
+function goTo(id){$(id).scrollIntoView({behavior:"smooth",block:"start"});}
+function resetBizForm(){
+ editingBiz=null;$("bizForm").reset();$("bizBox").classList.add("hidden");$("bizFormTitle").textContent="ثبت شغل من";
+}
+function editBiz(id){
+ const b=myBizRows.find(x=>String(x.id)===String(id));if(!b)return;
+ resetBizForm();editingBiz=b;
+ [["bizCategory","category"],["bizTitle","title"],["bizProvince","province"],["bizCity","city"],["bizAddress","address"],["bizPhone","phone"],["bizInstagram","instagram"],["bizText","body"]].forEach(([el,k])=>{$(el).value=b[k]||"";});
+ $("bizFormTitle").textContent="ویرایش «"+b.title+"» (اگر عکس انتخاب نکنی، عکس‌های قبلی می‌مانند)";
+ $("bizBox").classList.remove("hidden");goTo("bizFormTitle");
+}
 const BIZ_MAX_PHOTOS=5;
 function bizImg(b){
  const list=b.photo_paths||[];if(!list.length)return "";
@@ -938,11 +973,12 @@ async function loadBiz(){
 }
 function bizRow(b,admin){
  const id=safe(b.id),st=({pending:"در انتظار تأیید",approved:"در حال نمایش",rejected:"رد شده"})[b.status]||b.status;
- return `<div class="notice">${bizBody(b)}<div class="info">تلفن: ${safe(b.phone)} — وضعیت: <b>${safe(st)}</b></div>${admin?`<button data-act="bizstatus" data-id="${id}" data-status="approved">تأیید</button><button class="secondary" data-act="bizstatus" data-id="${id}" data-status="rejected">رد</button>`:""}<button class="danger" data-act="delbiz" data-id="${id}" data-path="${safe((b.photo_paths||[]).join("|"))}">حذف</button></div>`;
+ return `<div class="notice">${bizBody(b)}<div class="info">تلفن: ${safe(b.phone)} — وضعیت: <b>${safe(st)}</b></div>${admin?`<button data-act="bizstatus" data-id="${id}" data-status="approved">تأیید</button><button class="secondary" data-act="bizstatus" data-id="${id}" data-status="rejected">رد</button>`:""}${admin?"":`<button class="light" data-act="editbiz" data-id="${id}">✏️ ویرایش</button>`}<button class="danger" data-act="delbiz" data-id="${id}" data-path="${safe((b.photo_paths||[]).join("|"))}">حذف</button></div>`;
 }
 async function loadMyBiz(){
  if(!currentUser)return;
  const {data,error}=await db.from("businesses").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+ myBizRows=data||[];
  $("myBiz").innerHTML=error?'<div class="notice bad">خطا: '+safe(error.message)+"</div>":(data||[]).map(b=>bizRow(b,false)).join("");
 }
 async function loadAdminBiz(){
@@ -971,11 +1007,13 @@ $("bizFCity").addEventListener("change",renderBiz);
 $("bizFCategory").addEventListener("change",renderBiz);
 $("bizOpen").addEventListener("click",()=>{
  if(!currentUser){showAuth();$("authMessage").textContent="برای ثبت شغل وارد حساب شو یا حساب بساز.";return;}
- $("bizBox").classList.toggle("hidden");
+ togglePanel(true);resetBizForm();$("bizBox").classList.remove("hidden");goTo("myBizCard");
 });
+$("bizNew").addEventListener("click",()=>{resetBizForm();$("bizBox").classList.remove("hidden");});
 $("bizForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!currentUser)return;
  const form=e.target,btn=e.submitter,files=[...$("bizFile").files];
+ const old=editingBiz;
  const row={user_id:currentUser.id,category:$("bizCategory").value,title:$("bizTitle").value.trim(),province:$("bizProvince").value.trim(),city:$("bizCity").value.trim(),address:$("bizAddress").value.trim()||null,phone:$("bizPhone").value.trim(),instagram:igName($("bizInstagram").value)||null,body:$("bizText").value.trim()||null};
  if(!row.category||!row.title||!row.province||!row.city||!row.phone){toast("موارد ضروری را کامل کن.",true);return;}
  if(!igValid($("bizInstagram").value)){toast("آیدی اینستاگرام درست نیست.",true);return;}
@@ -991,11 +1029,12 @@ $("bizForm").addEventListener("submit",async e=>{
     if(up.error){toast("آپلود عکس ناموفق: "+up.error.message,true);return;}
     paths.push(path);
    }
-   const {error}=await db.from("businesses").insert({...row,photo_paths:paths});
+   const {error}=old?await db.from("businesses").update(paths.length?{...row,photo_paths:paths}:row).eq("id",old.id).select("id").single():await db.from("businesses").insert({...row,photo_paths:paths});
    if(error){toast("ثبت ناموفق: "+error.message,true);return;}
    done=true;
+   if(old&&paths.length&&(old.photo_paths||[]).length)await db.storage.from(BIZ_BUCKET).remove(old.photo_paths);
   }finally{btn.textContent="ارسال";if(!done)await undo();}
-  form.reset();toast("ثبت شد و پس از تأیید مدیریت نمایش داده می‌شود.");await loadMyBiz();if(isAdmin)await loadAdminBiz();
+  resetBizForm();toast(old?"تغییرات ذخیره شد.":"ثبت شد و پس از تأیید مدیریت نمایش داده می‌شود.");await loadBiz();await loadMyBiz();if(isAdmin)await loadAdminBiz();
  });
 });
 loadBiz();
