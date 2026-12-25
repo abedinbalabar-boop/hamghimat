@@ -34,13 +34,18 @@ textarea{min-height:80px}label{font-size:13px;color:#5e5039}.card{background:var
 body.mine .pub{display:none!important}body:not(.mine) .mine-only{display:none!important}
 summary{cursor:pointer;display:inline-block;background:var(--soft);color:var(--softink);padding:8px 14px;border-radius:10px;margin:6px 0}
 .quick{position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:5}
-.stories{display:flex;gap:10px;overflow-x:auto;padding:4px 0}.story{flex:0 0 76px;width:76px;height:76px;padding:0;margin:0;border-radius:50%;border:3px solid var(--green);overflow:hidden;background:#2a2118}.story img{width:100%;height:100%;object-fit:cover}
-#storyView{position:fixed;inset:0;background:rgba(20,14,8,.95);color:#fff;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px}#storyView img{max-width:100%;max-height:68vh;border-radius:10px}#storyView a{color:#fff}
+.stories{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 10px}.story{flex:0 0 72px;width:72px;height:72px;padding:3px;margin:0;border-radius:50%;background:linear-gradient(45deg,#f9a825,#e1306c,#833ab4)}.story.seen{background:#cfc4ae}.story img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;border:2px solid #faf5ec}
+#storyView{position:fixed;inset:0;background:#000;color:#fff;z-index:100;direction:ltr;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#storyView>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.story-bars{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:4px}.story-bars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}.story-bars b{display:block;height:100%;width:0;background:#fff}
+.story-top{position:absolute;top:18px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between}.story-top button{background:none;font-size:26px;padding:4px 10px;margin:0}
+.story-bottom{position:absolute;bottom:0;left:0;right:0;padding:16px;text-align:center;direction:rtl;background:linear-gradient(transparent,rgba(0,0,0,.75))}.story-bottom a{color:#ddd;font-size:13px}
 footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 </style>
 </head>
 <body>
 <header>
+<div id="storySection" class="hidden pub"><div id="stories" class="stories"></div></div>
 <h1>هم‌قیمت</h1>
 <p>مقایسه قیمت کالاها در فروشگاه‌های سراسر ایران</p>
 <div class="tabs">
@@ -84,8 +89,6 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 </section>
 
 <div class="row pub" style="margin-bottom:12px"><button type="button" id="nearBtn">📍 نزدیک‌ترین فروشگاه‌ها</button><button type="button" class="light" onclick="document.getElementById('bizSection').scrollIntoView({behavior:'smooth'})">💼 مشاغل و خدمات</button><a href="https://www.instagram.com/hamghaimat.ir/" target="_blank" rel="noopener">📷 ما در اینستاگرام</a></div>
-
-<section id="storySection" class="card hidden pub"><h2>استوری</h2><div id="stories" class="stories"></div></section>
 
 <section id="adsSection" class="card hidden pub"><h2>تبلیغات فروشگاه‌ها</h2><div id="ads" class="ads"></div></section>
 
@@ -937,20 +940,61 @@ document.addEventListener("submit",e=>{const f=e.target.closest("form[data-form=
 
 /* ---------- استوری (فقط مدیر) ---------- */
 let storyRows=[];
+const STORY_MS=5000;
+let storyIndex=0,storyTime=0,storyTimer=null,storyDown=0;
+function seenStories(){try{return JSON.parse(localStorage.getItem("hg_seen")||"[]");}catch(_){return [];}}
+function renderStories(){
+ const seen=seenStories();
+ $("storySection").classList.toggle("hidden",!storyRows.length);
+ $("stories").innerHTML=storyRows.map((s,i)=>`<button type="button" class="story${seen.includes(s.id)?" seen":""}" data-story="${i}" aria-label="استوری"><img src="${safe(adUrl(s.image_path))}" alt="" loading="lazy"></button>`).join("");
+}
 async function loadStories(){
  const {data,error}=await db.from("stories").select("id,image_path,caption").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(20);
  storyRows=error?[]:(data||[]);
- $("storySection").classList.toggle("hidden",!storyRows.length);
- $("stories").innerHTML=storyRows.map((s,i)=>`<button type="button" class="story" data-story="${i}"><img src="${safe(adUrl(s.image_path))}" alt="استوری" loading="lazy"></button>`).join("");
+ renderStories();
+}
+function showStory(i){
+ const s=storyRows[i];if(!s){closeStory();return;}
+ storyIndex=i;storyTime=0;storyDown=0;
+ const mail="mailto:abedinbalabar@gmail.com?subject="+encodeURIComponent("گزارش استوری "+s.id);
+ $("storyView").innerHTML=`<img src="${safe(adUrl(s.image_path))}" alt="استوری"><div class="story-bars">${storyRows.map((_,n)=>`<i><b style="width:${n<i?100:0}%"></b></i>`).join("")}</div><div class="story-top"><span class="tag">تبلیغ</span><button type="button" id="storyClose" aria-label="بستن">✕</button></div><div class="story-bottom"><div class="story-cap">${safe(s.caption||"")}</div><a href="${safe(mail)}">گزارش</a></div>`;
+ const seen=seenStories();
+ if(!seen.includes(s.id)){try{localStorage.setItem("hg_seen",JSON.stringify([...seen,s.id].slice(-100)));}catch(_){}}
 }
 function openStory(i){
- const s=storyRows[i];if(!s)return;
- const mail="mailto:abedinbalabar@gmail.com?subject="+encodeURIComponent("گزارش استوری "+s.id);
- $("storyView").innerHTML=`<span class="tag">تبلیغ</span><img src="${safe(adUrl(s.image_path))}" alt="استوری"><div class="story-cap">${safe(s.caption||"")}</div><div><button type="button" id="storyClose">بستن</button> <a href="${safe(mail)}">گزارش</a></div>`;
- $("storyView").classList.remove("hidden");
+ if(!storyRows[i])return;
+ $("storyView").classList.remove("hidden");document.body.style.overflow="hidden";
+ history.pushState({story:1},"");
+ showStory(i);
+ clearInterval(storyTimer);
+ storyTimer=setInterval(()=>{
+  const img=$("storyView").querySelector("img");
+  if(storyDown||!img||!img.complete)return;
+  storyTime+=50;
+  const bar=$("storyView").querySelectorAll(".story-bars b")[storyIndex];
+  if(bar)bar.style.width=Math.min(100,storyTime/STORY_MS*100)+"%";
+  if(storyTime>=STORY_MS)showStory(storyIndex+1);
+ },50);
 }
+function hideStory(){
+ clearInterval(storyTimer);$("storyView").classList.add("hidden");$("storyView").innerHTML="";
+ document.body.style.overflow="";renderStories();
+}
+function closeStory(){if($("storyView").classList.contains("hidden"))return;hideStory();if(history.state&&history.state.story)history.back();}
+window.addEventListener("popstate",()=>{if(!$("storyView").classList.contains("hidden"))hideStory();});
 $("stories").addEventListener("click",e=>{const b=e.target.closest("[data-story]");if(b)openStory(Number(b.dataset.story));});
-$("storyView").addEventListener("click",e=>{if(e.target.id==="storyView"||e.target.id==="storyClose")$("storyView").classList.add("hidden");});
+/* لمس کوتاه: بعدی/قبلی؛ نگه‌داشتن: توقف؛ کشیدن به پایین: بستن */
+let storyY=0;
+$("storyView").addEventListener("pointerdown",e=>{if(e.target.closest("a,button"))return;storyDown=Date.now();storyY=e.clientY;});
+$("storyView").addEventListener("pointerup",e=>{
+ if(!storyDown)return;const held=Date.now()-storyDown;storyDown=0;
+ if(e.clientY-storyY>80){closeStory();return;}
+ if(held>300)return;
+ if(e.clientX<window.innerWidth/3)showStory(Math.max(0,storyIndex-1));else showStory(storyIndex+1);
+});
+$("storyView").addEventListener("pointercancel",()=>{storyDown=0;});
+$("storyView").addEventListener("contextmenu",e=>e.preventDefault());
+$("storyView").addEventListener("click",e=>{if(e.target.closest("#storyClose")){e.stopPropagation();closeStory();}});
 async function loadAdminStories(){
  if(!isAdmin)return;
  const {data,error}=await db.from("stories").select("id,image_path,caption,expires_at").order("created_at",{ascending:false}).limit(50);
