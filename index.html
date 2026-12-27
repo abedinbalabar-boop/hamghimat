@@ -41,6 +41,7 @@ summary{cursor:pointer;display:inline-block;background:var(--soft);color:var(--s
 .story-top{position:absolute;top:18px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between}.story-top button{background:none;font-size:26px;padding:4px 10px;margin:0}
 .story-bottom{position:absolute;bottom:0;left:0;right:0;padding:16px;text-align:center;direction:rtl;background:linear-gradient(transparent,rgba(0,0,0,.75))}.story-bottom a{color:#ddd;font-size:13px}
 footer{text-align:center;padding:24px;color:#857660;font-size:12px}
+.fav{background:none;color:#c0392b;font-size:24px;line-height:1;padding:0 6px;margin:0;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -68,6 +69,7 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 <div><label>مرتب‌سازی</label><select id="fSort"><option value="cheap">ارزان‌ترین</option><option value="new">جدیدترین قیمت</option><option value="name">نام کالا</option></select></div>
 <div><label>موجودی</label><select id="fStock"><option value="">همه</option><option value="in_stock">فقط موجود</option></select></div>
 </div>
+<button type="button" id="favOnly" class="light" aria-pressed="false">♡ علاقه‌مندی‌ها</button>
 <div class="row"><div id="status" class="info">در حال دریافت اطلاعات...</div><button class="secondary" onclick="loadPublicData()">به‌روزرسانی</button></div>
 </section>
 
@@ -208,6 +210,7 @@ footer{text-align:center;padding:24px;color:#857660;font-size:12px}
 
 <section id="adminPanel" class="hidden mine-only">
 <div class="card"><h2>پنل مدیریت</h2><p class="info">مدیریت فروشگاه‌ها، کالاها و قیمت‌ها. دسترسی واقعی را سیاست‌های دیتابیس (RLS) کنترل می‌کنند.</p></div>
+<div class="card"><h2>آمار</h2><div id="adminStats" class="info">در حال دریافت…</div></div>
 <div class="card">
 <div class="row"><h2>فروشگاه‌ها و وضعیت تأیید</h2><select id="adminStoreFilter" style="width:auto"><option value="">همه</option><option value="pending">در انتظار تأیید</option><option value="approved">تأیید شده</option><option value="rejected">رد شده</option><option value="suspended">تعلیق شده</option></select></div>
 <div id="adminStores"></div>
@@ -311,11 +314,25 @@ function fillFilters(){
  $("fCategory").innerHTML='<option value="">همه دسته‌ها</option>'+cats.map(c=>`<option>${safe(c)}</option>`).join("");
  $("fCity").value=cities.includes(c1)?c1:"";$("fCategory").value=cats.includes(c2)?c2:"";
 }
+function favList(){try{return JSON.parse(localStorage.getItem("hg_fav")||"[]").map(String);}catch(_){return [];}}
+let favOnly=false;
+function toggleFav(id){
+ const f=favList(),has=f.includes(id);
+ try{localStorage.setItem("hg_fav",JSON.stringify(has?f.filter(x=>x!==id):[...f,id]));}catch(_){toast("ذخیره علاقه‌مندی در این مرورگر ممکن نیست.",true);return;}
+ renderPrices();
+}
+$("favOnly").addEventListener("click",()=>{
+ favOnly=!favOnly;
+ $("favOnly").className=favOnly?"":"light";$("favOnly").setAttribute("aria-pressed",favOnly);
+ renderPrices();
+});
 function renderPrices(){
+ const favs=favList();
  const q=norm($("search").value.trim()),city=$("fCity").value,cat=$("fCategory").value,sort=$("fSort").value,onlyStock=$("fStock").value;
  let groups=[];
  for(const [pid,all] of offerMap){
   const p=all[0].products;
+  if(favOnly&&!favs.includes(String(pid)))continue;
   if(cat&&p.category!==cat)continue;
   if(onlyStock&&p.stock_status!==onlyStock)continue;
   let offers=city?all.filter(o=>o.stores.city===city):all;
@@ -337,13 +354,13 @@ function renderPrices(){
  } else groups.sort((a,b)=>sort==="name"?a.p.name.localeCompare(b.p.name,"fa"):sort==="new"?Math.max(...b.offers.map(o=>+new Date(o.created_at)))-Math.max(...a.offers.map(o=>+new Date(o.created_at))):finalPrice(a.offers[0])-finalPrice(b.offers[0]));
  $("results").innerHTML=groups.length?groups.map(g=>{
   const {p,offers}=g,all=offers.map(finalPrice),best=Math.min(...all),worst=Math.max(...all),[sl,sc]=stockLabel(p.stock_status);
-  return `<article class="card"><div class="row"><h3>${safe(p.name)}</h3><span class="tag">${safe(p.category||"بدون دسته‌بندی")}</span></div>
+  return `<article class="card"><div class="row"><h3>${safe(p.name)}</h3><button type="button" class="fav" data-act="fav" data-id="${safe(g.pid)}" aria-label="علاقه‌مندی" aria-pressed="${favs.includes(String(g.pid))}">${favs.includes(String(g.pid))?"♥":"♡"}</button><span class="tag">${safe(p.category||"بدون دسته‌بندی")}</span></div>
   <div class="info">برند: ${safe(p.brand||"—")}${p.model?" | مدل: "+safe(p.model):""}${p.warranty?" | گارانتی: "+safe(p.warranty):""} <span class="tag ${sc}">${sl}</span></div>
   <div class="price">از ${money(best)} <span class="info">(${offers.length.toLocaleString("fa-IR")} فروشگاه)</span></div>
   ${offers.length>1&&worst>best?`<div class="info">اختلاف ارزان‌ترین و گران‌ترین: ${money(worst-best)}</div>`:""}
   ${offers.map(x=>offerHtml(x,offers.length>1&&finalPrice(x)===best)).join("")}
   <button data-act="alert" data-id="${safe(g.pid)}">هشدار قیمت این کالا</button></article>`;
- }).join(""):'<div class="empty">برای این جست‌وجو قیمت فعالی پیدا نشد.</div>';
+ }).join(""):favOnly&&!favs.length?'<div class="empty">هنوز کالایی ذخیره نکرده‌ای. روی ♡ کنار هر کالا بزن.</div>':'<div class="empty">برای این جست‌وجو قیمت فعالی پیدا نشد.</div>';
 }
 function offerHtml(x,best){
  const s=x.stores,d=effDiscount(x),fin=finalPrice(x);
@@ -420,7 +437,7 @@ async function checkAdmin(){
 }
 async function refreshPrivate(){
  if(!currentUser)return;
- loadMyBiz();if(isAdmin){loadAdminBiz();loadAdminStories();}
+ loadMyBiz();if(isAdmin){loadAdminBiz();loadAdminStories();loadAdminStats();}
  await Promise.all([loadSellerData(),loadMyAlerts(),loadMyAds(),isAdmin?loadAdminData():null]);
 }
 async function logout(){await db.auth.signOut();currentUser=null;isAdmin=false;await refreshAuth();toast("از حساب خارج شدی.");}
@@ -926,7 +943,7 @@ async function deleteAd(id,path){
 
 /* ---------- رویدادها (بدون onclick درون‌خطی برای داده‌ها) ---------- */
 const actions={
- alert:d=>createAlert(d.id),reviews:d=>loadReviews(d.store,d.price,false),delalert:d=>deleteAlert(d.id),
+ fav:d=>toggleFav(d.id),alert:d=>createAlert(d.id),reviews:d=>loadReviews(d.store,d.price,false),delalert:d=>deleteAlert(d.id),
  storestatus:d=>setStoreStatus(d.id,d.status),editstore:d=>editStore(d.id),delstore:d=>deleteStore(d.id),delproduct:d=>deleteProduct(d.id),
  delprice:d=>deletePrice(d.id),toggleprice:d=>togglePrice(d.id,d.active==="true"),editprice:d=>editPrice(d.id,Number(d.price),Number(d.discount)),
  report:d=>reportPrice(d.id),delreport:d=>deleteReport(d.id),share:d=>sharePrice(d.id),copylink:d=>copyLink(d.id),
@@ -953,9 +970,35 @@ async function loadStories(){
  storyRows=error?[]:(data||[]);
  renderStories();
 }
+const countedStories=new Set();
+function viewerId(){
+ try{let v=localStorage.getItem("hg_vid");if(!v){v=Date.now().toString(36)+Math.random().toString(36).slice(2,12);localStorage.setItem("hg_vid",v);}return v;}catch(_){return null;}
+}
+async function countStory(id){
+ const v=viewerId();if(isAdmin||!v||countedStories.has(id))return;
+ countedStories.add(id);
+ const {error}=await db.rpc("add_story_view",{p_story:String(id),p_viewer:v});
+ if(error)countedStories.delete(id);
+}
+const isApp=()=>window.matchMedia("(display-mode: standalone)").matches||document.referrer.startsWith("android-app://");
+const openedAsApp=isApp();
+async function countVisit(){
+ const v=viewerId();if(!v)return;
+ const {data}=await db.auth.getSession();
+ if(data.session){const a=await db.from("admins").select("user_id").eq("user_id",data.session.user.id).maybeSingle();if(a.data)return;}
+ await db.rpc("add_visit",{p_viewer:v,p_installed:openedAsApp});
+}
+async function loadAdminStats(){
+ if(!isAdmin)return;
+ const {data,error}=await db.rpc("visit_stats"),r=data&&data[0];
+ const n=x=>Number(x||0).toLocaleString("fa-IR");
+ $("adminStats").innerHTML=error||!r?"آمار در دسترس نیست (stats.sql را اجرا کن).":`بازدیدکننده امروز: <b>${n(r.today)}</b><br>بازدیدکننده ۳۰ روز اخیر: <b>${n(r.month)}</b><br>کل بازدیدکننده‌ها: <b>${n(r.total)}</b><br>گوشی‌هایی که با اپ نصب‌شده باز کرده‌اند: <b>${n(r.installed)}</b>`;
+}
+countVisit();
 function showStory(i){
  const s=storyRows[i];if(!s){closeStory();return;}
  storyIndex=i;storyTime=0;storyDown=0;
+ countStory(s.id);
  const mail="mailto:abedinbalabar@gmail.com?subject="+encodeURIComponent("گزارش استوری "+s.id);
  $("storyView").innerHTML=`<img src="${safe(adUrl(s.image_path))}" alt="استوری"><div class="story-bars">${storyRows.map((_,n)=>`<i><b style="width:${n<i?100:0}%"></b></i>`).join("")}</div><div class="story-top"><span class="tag">تبلیغ</span><button type="button" id="storyClose" aria-label="بستن">✕</button></div><div class="story-bottom"><div class="story-cap">${safe(s.caption||"")}</div><a href="${safe(mail)}">گزارش</a></div>`;
  const seen=seenStories();
@@ -998,7 +1041,10 @@ $("storyView").addEventListener("click",e=>{if(e.target.closest("#storyClose")){
 async function loadAdminStories(){
  if(!isAdmin)return;
  const {data,error}=await db.from("stories").select("id,image_path,caption,expires_at").order("created_at",{ascending:false}).limit(50);
- $("adminStories").innerHTML=error?"خطا (آیا stories.sql را اجرا کرده‌ای؟): "+safe(error.message):(data||[]).map(s=>`<div class="notice"><img src="${safe(adUrl(s.image_path))}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px"> ${safe(s.caption||"")} — ${new Date(s.expires_at)>new Date()?"فعال":"منقضی"} <button class="danger" data-act="delstory" data-id="${safe(s.id)}" data-path="${safe(s.image_path)}">حذف</button></div>`).join("")||"استوری ثبت نشده.";
+ const c=await db.rpc("story_view_counts");
+ const views=new Map((c.data||[]).map(r=>[String(r.story_id),Number(r.views)]));
+ const seenText=id=>c.error?"بازدید: نامشخص (story_views.sql را اجرا کن)":"👁 "+(views.get(String(id))||0).toLocaleString("fa-IR")+" نفر";
+ $("adminStories").innerHTML=error?"خطا (آیا stories.sql را اجرا کرده‌ای؟): "+safe(error.message):(data||[]).map(s=>`<div class="notice"><img src="${safe(adUrl(s.image_path))}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px"> ${safe(s.caption||"")} — ${new Date(s.expires_at)>new Date()?"فعال":"منقضی"} — <b>${seenText(s.id)}</b> <button class="danger" data-act="delstory" data-id="${safe(s.id)}" data-path="${safe(s.image_path)}">حذف</button></div>`).join("")||"استوری ثبت نشده.";
 }
 $("storyForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!isAdmin)return;
@@ -1433,6 +1479,9 @@ const RAW=`
 موقعیت گرفته نشد.~شوێن وەرنەگیرا.~یئر آلینمادی.
 هنوز هیچ فروشگاهی موقعیت خود را ثبت نکرده است.~هێشتا هیچ فرۆشگایەک شوێنی تۆمار نەکردووە.~هله هئچ ماغازا یئرینی قئید ائتمه‌ییب.
 استوری~ستۆری~استوری
+♡ علاقه‌مندی‌ها~♡ دڵخوازەکان~♡ سئویلنلر
+ذخیره علاقه‌مندی در این مرورگر ممکن نیست.~لەم وێبگەڕەدا پاشەکەوتکردنی دڵخواز ناکرێت.~بو براوزردا سئویلنلری ساخلاماق اولمور.
+هنوز کالایی ذخیره نکرده‌ای. روی ♡ کنار هر کالا بزن.~هێشتا هیچ کاڵایەکت پاشەکەوت نەکردووە. دەست لە ♡ی تەنیشت کاڵا بدە.~هله هئچ مال ساخلامامیسان. مالین یانینداکی ♡-ی وور.
 تبلیغ~ڕیکلام~تبلیغ
 بستن~داخستن~باغلا
 گزارش~ڕاپۆرت~گزارش
