@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "ir.hamghimat.app",
+        "sha256_cert_fingerprints": ["5D:E7:6B:BF:1E:FF:A8:D4:36:3C:BC:58:6C:77:1B:19:E8:C0:02:60:1E:6C:A5:D8:CB:80:43:32:AF:CB:08:62"]
+      }
+    }]
