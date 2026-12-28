@@ -71,7 +71,7 @@ h2{font-size:15px;margin:0 0 6px}h3{font-size:14px;margin:3px 0}
 <button id="loginButton" class="secondary" onclick="showAuth()">ورود / ثبت‌نام</button>
 <button id="panelButton" class="hidden" onclick="togglePanel()">👤 پنل من</button>
 <button id="logoutButton" class="secondary hidden" onclick="logout()">خروج</button>
-<button id="installButton" class="light hidden" onclick="installApp()">نصب اپ هم‌قیمت</button>
+<button id="installButton" class="light" onclick="installApp()">نصب اپ هم‌قیمت</button>
 </div>
 <div id="langBar" data-noi18n></div>
 <div id="accountStatus" class="small">در حال اتصال...</div>
@@ -1218,7 +1218,10 @@ db.auth.onAuthStateChange((event,session)=>{
 let deferredInstall=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;const b=document.getElementById("installButton");if(b)b.classList.remove("hidden");});
 window.addEventListener("appinstalled",()=>{deferredInstall=null;const b=document.getElementById("installButton");if(b)b.classList.add("hidden");});
-function installApp(){if(!deferredInstall)return;deferredInstall.prompt();deferredInstall.userChoice.finally(()=>{deferredInstall=null;const b=document.getElementById("installButton");if(b)b.classList.add("hidden");});}
+function installApp(){
+if(!deferredInstall){alert("برای نصب:\n۱) سایت را در مرورگر Chrome باز کنید.\n۲) منوی سه‌نقطه ⋮ را بزنید.\n۳) گزینه «نصب برنامه» یا «افزودن به صفحه اصلی» را انتخاب کنید.\n\nاگر اپ را قبلاً نصب کرده‌اید، آن را از صفحه اصلی گوشی باز کنید.");return;}
+deferredInstall.prompt();deferredInstall.userChoice.finally(()=>{deferredInstall=null;});}
+if(window.matchMedia("(display-mode: standalone)").matches||navigator.standalone||document.referrer.startsWith("android-app://"))document.getElementById("installButton").classList.add("hidden");
 
 </script>
 <script>
