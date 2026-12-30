@@ -9,6 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="description" content="مقایسه قیمت کالاها در فروشگاه‌های سراسر ایران">
 <title>هم‌قیمت | مقایسه هوشمند قیمت‌ها</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-Variable-font-face.css">
 <style>
 :root{--green:#1f7a4d;--dark:#f4f8f4;--ink:#1d2b22;--muted:#5b6f62;--bg:#f4f8f4;--line:#d6e4da;--red:#a32d2d;--soft:#e1f1e7;--softink:#14573a;--card:#fdfffd}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.8}
@@ -97,6 +98,63 @@ body.biz #results,body.biz #adsSection,body.biz #storySection,body.biz .homeonly
 #ads .body a{display:inline-block;margin-left:12px}
 header h1{float:right;line-height:34px}header .tabs{justify-content:flex-end;margin:0;min-height:34px}header .tabs button,#langBar button{padding:3px 9px!important;font-size:12px!important}
 #langBar{text-align:left;clear:both;margin-top:2px}
+/* سیستم طراحی ۱۲ اصلی: توکن‌ها، فاصله ۸تایی، مقیاس متن، عمق و ریزتعامل */
+:root{--green:#146c49;--green-d:#085041;--green-l:#e3f2ea;--ink:#14241c;--muted:#4f6358;--bg:#f1f5f2;--card:#fff;--line:#dde8e1;--soft:#e3f2ea;--softink:#0f573b;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--r1:10px;--r2:16px;--pill:999px;
+--f1:12px;--f2:14px;--f3:16px;--f4:20px;
+--e1:0 1px 2px rgba(8,50,35,.06),0 2px 8px -2px rgba(8,50,35,.08);--e2:0 4px 8px -2px rgba(8,50,35,.10),0 12px 24px -8px rgba(8,50,35,.18)}
+body{font-family:Vazirmatn,Tahoma,Arial,sans-serif;font-size:var(--f2);line-height:1.7;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+main{max-width:960px;margin:var(--s3) auto;padding:0 var(--s3)}
+h1,h2,h3{font-weight:700;line-height:1.5}header h1{font-size:var(--f4)}h2{font-size:var(--f3);margin:0 0 var(--s2)}h3{font-size:var(--f2);margin:var(--s1) 0}
+.info,.small,.notice,label{font-size:var(--f1);color:var(--muted)}header .small{color:#d5ece1}.tag{font-size:var(--f1);padding:0 var(--s2);border-radius:var(--pill)}
+header{background:linear-gradient(160deg,#0b6350,#063d32);border-radius:0 0 24px 24px;padding:var(--s3) var(--s4) var(--s4);box-shadow:var(--e2)}
+header>*{max-width:928px;margin-inline:auto}header h1{margin:0}
+header #search{min-height:48px;border-radius:var(--pill);padding:var(--s3) 20px;margin:var(--s3) auto 0;display:block;box-shadow:var(--e1)}
+.homeonly{display:block}
+button,summary{min-height:40px;border-radius:var(--r1);padding:var(--s2) var(--s4);margin:var(--s1) 2px;font-size:13px;font-weight:600;transition:transform .15s,box-shadow .2s,filter .2s,background-color .2s}
+summary{font-weight:600}
+button:active:not(:disabled),summary:active{transform:scale(.96);filter:brightness(.94)}
+:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+header .tabs button,#langBar button{min-height:32px;border-radius:var(--pill)}
+input,select,textarea{min-height:44px;font-size:var(--f3);border-radius:var(--r1);padding:var(--s2) var(--s3);margin:var(--s1) 0 var(--s3);border-color:#c9d9cf;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 3px rgba(20,108,73,.18)}
+input[type=checkbox],input[type=radio]{min-height:0;width:auto}
+.filters{gap:var(--s2)}.filters select{margin:var(--s1) 0}
+.card,.empty{border-radius:var(--r2);padding:var(--s4);margin:var(--s3) 0;box-shadow:var(--e1);border-color:var(--line)}
+.offer{border-radius:var(--r1);padding:var(--s3);margin:var(--s2) 0}.offer.best{border:2px solid var(--green);background:#f0faf4}
+.offer .p{font-size:var(--f3);font-variant-numeric:tabular-nums}
+.price{color:var(--green);font-size:var(--f3);font-weight:800;font-variant-numeric:tabular-nums}
+.hbar{gap:var(--s2);padding:var(--s1) 0 var(--s2)}
+.chip{width:80px;min-height:72px;padding:var(--s2) var(--s1);margin:0;border-radius:var(--r2);box-shadow:var(--e1);font-size:var(--f1);font-weight:500;line-height:1.5}
+.chip.on{box-shadow:var(--e2)}
+#results{gap:var(--s3);align-items:stretch}
+.pcard{display:flex;flex-direction:column;border-radius:var(--r2);box-shadow:var(--e1);transition:box-shadow .2s,transform .2s;animation:rise .3s ease both}
+.pic{height:auto;aspect-ratio:4/3;background:linear-gradient(145deg,#e8f3ed,#cfe4d9);flex:0 0 auto}
+.pcard.open{box-shadow:var(--e2)}.pcard.open .pic{aspect-ratio:auto;height:220px}
+.pic .fav{min-height:0;width:36px;height:36px;margin:0;top:var(--s2);left:var(--s2);box-shadow:var(--e1)}
+.pbody{flex:1;display:flex;flex-direction:column;padding:var(--s3)}
+.pbody h3{margin:0;font-size:var(--f2)}.pbody .price{margin:var(--s1) 0;font-size:var(--f3)}
+.popen{margin:auto 0 0}.pbody>.info:last-of-type{margin-bottom:var(--s2)}
+#adsSection{box-shadow:none;padding:0}#ads>.ad{box-shadow:var(--e1);border-radius:var(--r2)}
+#nav{background:rgba(255,255,255,.96);box-shadow:0 -4px 16px -8px rgba(8,50,35,.2)}
+#nav button{min-height:56px;margin:0;border-radius:0;font-size:var(--f1);font-weight:500}
+#nav button b{width:48px;margin:0 auto;border-radius:var(--pill);transition:background-color .2s}
+#nav button.on b{background:var(--green-l)}#nav button.on{font-weight:700}
+.toast{bottom:80px;box-shadow:var(--e2);border-radius:var(--pill)}
+footer{color:var(--muted);font-size:var(--f1);line-height:2}footer a{color:var(--green)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (hover:hover){button:hover:not(:disabled){filter:brightness(1.06)}.pcard:hover{box-shadow:var(--e2);transform:translateY(-2px)}}
+@media (max-width:339px){#results{grid-template-columns:1fr}}
+@media (min-width:600px){#results{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:900px){#results{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* جمع‌وجور */
+header{padding:10px 12px 12px}header #search{min-height:42px;margin-top:8px;padding:8px 16px}
+main{margin:8px auto;padding:0 8px}.card,.empty{padding:12px;margin:8px 0}
+button,summary{min-height:34px;padding:6px 12px;margin:2px}
+.hbar{padding:2px 0 4px;gap:6px}.chip{width:72px;min-height:64px;padding:6px 2px}
+#results{gap:8px}.pic{aspect-ratio:8/5}.pbody{padding:8px}.pbody .price{margin:2px 0}
+#nav button{min-height:52px;margin:0;padding:4px 0}
 </style>
 </head>
 <body>
