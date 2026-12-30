@@ -304,7 +304,7 @@ header h1{float:right;line-height:34px}header .tabs{justify-content:flex-end;mar
 <nav id="nav"><button type="button" data-nav="home" class="on"><b>🏠</b>خانه</button><button type="button" data-nav="biz"><b>💼</b>مشاغل</button><button type="button" data-nav="fav"><b>♡</b>علاقه‌مندی</button><button type="button" data-nav="me"><b>👤</b>حساب من</button></nav>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <footer>هم‌قیمت | مقایسه هوشمند قیمت‌ها<br><a href="https://www.instagram.com/hamghaimat.ir/" target="_blank" rel="noopener">📷 اینستاگرام هم‌قیمت</a><br>پشتیبانی: <a href="mailto:abedinbalabar@gmail.com">abedinbalabar@gmail.com</a><br><a href="tel:09937912137">📞 ۰۹۹۳۷۹۱۲۱۳۷</a><br><a href="privacy.html">حریم خصوصی</a></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <script>
 "use strict";
 const SUPABASE_URL="https://owgmuqyzmupzpneligou.supabase.co";
@@ -581,6 +581,8 @@ async function loadSellerData(){
 }
 function productRow(prefix){return {name:$(prefix+"Name").value.trim(),brand:$(prefix+"Brand").value.trim()||null,category:$(prefix+"Category").value,model:$(prefix+"Model").value.trim()||null,warranty:$(prefix+"Warranty").value.trim()||null,stock_status:$(prefix+"Stock").value};}
 function dupProduct(row){const k=norm([row.name,row.brand,row.model].join("|"));return products.find(p=>norm([p.name,p.brand,p.model].join("|"))===k);}
+// اگر ثبت قیمت جدید خطا داد، قیمت‌های قبلی دوباره فعال می‌شوند
+async function restorePrices(ids){for(let i=0;i<ids.length;i+=100){const {error}=await db.from("prices").update({is_active:true}).in("id",ids.slice(i,i+100));if(error)toast("قیمت قبلی دوباره فعال نشد؛ از فهرست قیمت‌ها فعالش کن.",true);}}
 async function submitPrice(storeId,productId,price,discount,payment,terms,end,btn,files=[]){
  if(!storeId||!productId||!Number.isFinite(price)||price<=0||!Number.isFinite(discount)||discount<0||discount>price){toast("اطلاعات قیمت یا تخفیف معتبر نیست.",true);return false;}
  if(end&&discount===0){toast("برای تاریخ پایان تخفیف، مقدار تخفیف را وارد کن.",true);return false;}
@@ -588,9 +590,10 @@ async function submitPrice(storeId,productId,price,discount,payment,terms,end,bt
  return guard(btn,async()=>{
   const photos=await uploadPhotos("biz",files);if(!photos)return false;
   // قیمت‌های فعال قبلی همین فروشگاه و کالا غیرفعال می‌شوند تا فقط یک قیمت جاری بماند
-  await db.from("prices").update({is_active:false}).eq("store_id",storeId).eq("product_id",productId).eq("is_active",true);
+  const {data:old,error:oe}=await db.from("prices").update({is_active:false}).eq("store_id",storeId).eq("product_id",productId).eq("is_active",true).select("id");
+  if(oe){if(photos.length)await db.storage.from("biz").remove(photos);toast("ثبت قیمت ناموفق: "+oe.message,true);return false;}
   const {error}=await db.from("prices").insert({store_id:storeId,product_id:productId,price,discount,payment_type:payment,payment_terms:terms||null,discount_ends_at:end?new Date(end).toISOString():null,is_active:true,photo_paths:photos});
-  if(error){if(photos.length)await db.storage.from("biz").remove(photos);toast("ثبت قیمت ناموفق: "+error.message,true);return false;}
+  if(error){await restorePrices((old||[]).map(x=>x.id));if(photos.length)await db.storage.from("biz").remove(photos);toast("ثبت قیمت ناموفق: "+error.message,true);return false;}
   toast("قیمت ثبت شد.");await loadPublicData();return true;
  });
 }
@@ -712,16 +715,17 @@ $("bulkConfirm").addEventListener("click",async e=>{
   }
   const items=ok.map(r=>({r,pid:r.existingId||idByKey.get(norm([r.name,r.brand,r.model].join("|")))})).filter(x=>x.pid);
   if(items.length!==ok.length){toast("بعضی کالاها پیدا نشدند؛ ثبت متوقف شد.",true);return;}
-  const ids=items.map(x=>x.pid);
+  const ids=items.map(x=>x.pid),oldPrices=[];
   for(let i=0;i<ids.length;i+=100){
-   const {error}=await db.from("prices").update({is_active:false}).eq("store_id",storeId).in("product_id",ids.slice(i,i+100)).eq("is_active",true);
-   if(error){toast("غیرفعال‌کردن قیمت‌های قبلی ناموفق: "+error.message,true);return;}
+   const {data,error}=await db.from("prices").update({is_active:false}).eq("store_id",storeId).in("product_id",ids.slice(i,i+100)).eq("is_active",true).select("id,product_id");
+   oldPrices.push(...(data||[]));
+   if(error){await restorePrices(oldPrices.map(x=>x.id));toast("غیرفعال‌کردن قیمت‌های قبلی ناموفق: "+error.message,true);return;}
   }
   let done=0;
   for(let i=0;i<items.length;i+=100){
    const chunk=items.slice(i,i+100).map(x=>({store_id:storeId,product_id:x.pid,price:x.r.price,discount:x.r.discount,payment_type:"cash",payment_terms:x.r.terms||null,discount_ends_at:null,is_active:true}));
    const {error}=await db.from("prices").insert(chunk);
-   if(error){toast("ثبت قیمت‌ها ناموفق (ثبت‌شده تا اینجا: "+done.toLocaleString("fa-IR")+"): "+error.message,true);await loadPublicData();return;}
+   if(error){const saved=new Set(ids.slice(0,done).map(String));await restorePrices(oldPrices.filter(x=>!saved.has(String(x.product_id))).map(x=>x.id));toast("ثبت قیمت‌ها ناموفق (ثبت‌شده تا اینجا: "+done.toLocaleString("fa-IR")+"): "+error.message,true);await loadPublicData();return;}
    done+=chunk.length;
   }
   toast(done.toLocaleString("fa-IR")+" قیمت ثبت شد.");
