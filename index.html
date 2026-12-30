@@ -353,6 +353,7 @@ button,summary{min-height:34px;padding:6px 12px;margin:2px}
 <div class="card"><h2>تبلیغات فروشگاه‌ها</h2><div id="adminAds" class="info"></div></div>
 <div class="card"><h2>مشاغل و خدمات</h2><div id="adminBiz" class="info"></div></div>
 <div class="card"><h2>گزارش‌های قیمت اشتباه</h2><div id="adminReports" class="info"></div></div>
+<div class="card"><h2>گزارش خطاها و تغییرات</h2><button type="button" id="logErr">خطاهای برنامه</button> <button type="button" id="logChg">تغییرات</button><div id="adminLogs" class="info"></div></div>
 <div class="card"><h2>همه قیمت‌ها</h2><div id="adminPrices"></div></div>
 </section>
 
@@ -363,6 +364,32 @@ button,summary{min-height:34px;padding:6px 12px;margin:2px}
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <footer>هم‌قیمت | مقایسه هوشمند قیمت‌ها<br><a href="https://www.instagram.com/hamghaimat.ir/" target="_blank" rel="noopener">📷 اینستاگرام هم‌قیمت</a><br>پشتیبانی: <a href="mailto:abedinbalabar@gmail.com">abedinbalabar@gmail.com</a><br><a href="tel:09937912137">📞 ۰۹۹۳۷۹۱۲۱۳۷</a><br><a href="privacy.html">حریم خصوصی</a></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<script>
+/* ثبت خطاها */
+(function(){
+var q=[],sent={},n=0,busy=null;
+window.__logFlush=function(){
+  if(!busy)return;
+  while(q.length){var e=q.shift();busy.rpc("log_error",{p_message:e[0],p_where:e[1],p_device:navigator.userAgent}).then(function(){},function(){})}
+};
+window.__logInit=function(c){busy=c;window.__logFlush()};
+function log(m,w){
+  m=String(m||"").slice(0,500);w=String(w||"").slice(0,200);
+  if(!m||sent[m+w]||n>=10)return;sent[m+w]=1;n++;q.push([m,w]);window.__logFlush();
+}
+window.addEventListener("error",function(e){if(e.message)log(e.message,"خط "+e.lineno)});
+window.addEventListener("unhandledrejection",function(e){log(e.reason&&e.reason.message||e.reason,"promise")});
+var f=window.fetch;
+window.fetch=function(u,o){
+  var url=String(u&&u.url||u),mine=url.indexOf("supabase.co")>-1&&url.indexOf("log_error")<0;
+  return f.apply(this,arguments).then(function(r){
+    if(mine&&!r.ok){var path=url.split("?")[0].split("supabase.co")[1];
+      r.clone().json().then(function(j){log(r.status+" "+(j.message||j.msg||j.error_description||""),path)},function(){log(String(r.status),path)})}
+    return r;
+  });
+};
+})();
+</script>
 <script>
 "use strict";
 const SUPABASE_URL="https://owgmuqyzmupzpneligou.supabase.co";
@@ -1789,6 +1816,30 @@ if(document.startViewTransition&&typeof renderPrices==="function"){
     t.finished.finally(function(){var b=card();if(b)b.style.viewTransitionName=""});
   };
 }
+})();
+</script>
+<script>
+/* نمایش لاگ برای مدیر */
+(function(){
+if(typeof db==="undefined")return;
+window.__logInit(db);
+var names={stores:"فروشگاه",products:"کالا",prices:"قیمت",businesses:"شغل",store_ads:"تبلیغ"},ops={INSERT:"افزودن",UPDATE:"تغییر",DELETE:"حذف"};
+async function show(kind){
+  var box=$("adminLogs");box.textContent="در حال دریافت…";
+  var res=await db.from("app_logs").select("*").eq("kind",kind).order("id",{ascending:false}).limit(50);
+  if(res.error){box.textContent="خطا (آیا logs.sql را اجرا کرده‌ای؟): "+res.error.message;return}
+  box.innerHTML=res.data.map(function(x){
+    var d=x.detail||{},head=new Date(x.created_at).toLocaleString("fa-IR")+" | "+(x.user_id?"کاربر "+x.user_id.slice(0,8):"مهمان"),body;
+    if(kind==="error")body=safe(x.action)+"<br>"+safe(d.where);
+    else{
+      var more=x.action==="UPDATE"?Object.keys(d).filter(function(k){return k!=="_name"}).map(function(k){return k+": "+JSON.stringify(d[k][0])+" ← "+JSON.stringify(d[k][1])}).join("، "):(d.price!=null?"price: "+d.price:"");
+      body="<b>"+safe((ops[x.action]||x.action)+" "+(names[x.table_name]||x.table_name)+" "+(d._name||"#"+x.row_id))+"</b><br>"+safe(more.slice(0,300));
+    }
+    return '<div class="notice" style="overflow-wrap:anywhere">'+body+"<br><small>"+safe(head)+"</small></div>";
+  }).join("")||"موردی ثبت نشده.";
+}
+$("logErr").onclick=function(){show("error")};
+$("logChg").onclick=function(){show("change")};
 })();
 </script>
 </body>
