@@ -1738,5 +1738,58 @@ const c0=window.confirm.bind(window),p0=window.prompt.bind(window);
 window.confirm=m=>c0(tr(m));window.prompt=(m,v)=>p0(tr(m),v);
 })();
 </script>
+<style>
+/* چهار افکت: فنری، پله‌ای، کج‌شدن سه‌بعدی، تغییر شکل نرم */
+.pcard{animation:rise .35s ease backwards;animation-delay:calc(var(--i,0)*60ms);transition:box-shadow .2s,transform .18s ease-out}
+#results.still .pcard{animation:none}
+.chip{animation:rise .3s ease backwards}
+.chip:nth-child(2){animation-delay:40ms}.chip:nth-child(3){animation-delay:80ms}.chip:nth-child(4){animation-delay:120ms}.chip:nth-child(5){animation-delay:160ms}.chip:nth-child(n+6){animation-delay:200ms}
+::view-transition-group(*){animation-duration:.35s;animation-timing-function:cubic-bezier(.3,.8,.3,1)}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+</style>
+<script>
+(function(){
+if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+var box=document.getElementById("results");if(!box)return;
+/* فنری */
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button,summary");if(!b||!b.animate)return;
+  b.animate([{scale:"0.9"},{scale:"1.07"},{scale:"0.98"},{scale:"1"}],{duration:420,easing:"ease-out"});
+},true);
+/* پله‌ای: فقط وقتی فهرست کالاها عوض شود */
+var last="";
+new MutationObserver(function(){
+  var cards=box.querySelectorAll(".pcard");
+  var key=[].map.call(cards,function(c){return c.querySelector(".pic").dataset.id}).join();
+  box.classList.toggle("still",key===last);last=key;
+  cards.forEach(function(c,i){c.style.setProperty("--i",Math.min(i,8))});
+}).observe(box,{childList:true});
+/* کج‌شدن سه‌بعدی با لمس یا موس */
+var cur=null;
+function flat(){if(cur){cur.style.transform="";cur=null}}
+function tilt(e){
+  var c=e.target.closest&&e.target.closest("#results .pcard:not(.open)");
+  if(c!==cur)flat();if(!c)return;cur=c;
+  var r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+  c.style.transform="perspective(600px) rotateX("+(-y*12).toFixed(1)+"deg) rotateY("+(x*12).toFixed(1)+"deg)";
+}
+box.addEventListener("pointerdown",tilt);
+box.addEventListener("pointermove",tilt);
+["pointerup","pointercancel","pointerleave"].forEach(function(n){box.addEventListener(n,function(e){if(n!=="pointerup"||e.pointerType!=="mouse")flat()})});
+/* تغییر شکل نرم هنگام باز و بسته‌شدن کارت */
+if(document.startViewTransition&&typeof renderPrices==="function"){
+  var draw=renderPrices,prev=new Set(openCards);
+  renderPrices=function(){
+    var changed=[...openCards].filter(function(i){return !prev.has(i)}).concat([...prev].filter(function(i){return !openCards.has(i)}));
+    prev=new Set(openCards);
+    if(changed.length!==1)return draw.apply(this,arguments);
+    function card(){var p=[].find.call(box.querySelectorAll(".pic"),function(x){return x.dataset.id===changed[0]});return p&&p.parentNode}
+    var a=card();if(a)a.style.viewTransitionName="pc";
+    var t=document.startViewTransition(function(){draw();var b=card();if(b)b.style.viewTransitionName="pc"});
+    t.finished.finally(function(){var b=card();if(b)b.style.viewTransitionName=""});
+  };
+}
+})();
+</script>
 </body>
 </html>
