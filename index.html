@@ -268,8 +268,9 @@ button,summary{min-height:34px;padding:6px 12px;margin:2px}
 <label>استان</label><input id="sellerProvince" placeholder="مثلاً آذربایجان غربی" required>
 <label>شهر</label><input id="sellerCity" required>
 <label>آدرس</label><textarea id="sellerAddress"></textarea>
+<div class="notice">حداقل یکی از شماره تماس یا اینستاگرام اجباری است.</div>
 <label>شماره تماس</label><input id="sellerPhone" inputmode="tel">
-<label>آیدی اینستاگرام فروشگاه (اختیاری)</label><input id="sellerInstagram" dir="ltr" placeholder="shop_name">
+<label>آیدی اینستاگرام فروشگاه</label><input id="sellerInstagram" dir="ltr" placeholder="shop_name">
 <div class="row"><button type="button" class="light" id="sellerLocBtn">📍 ثبت موقعیت فروشگاه</button><span class="info" id="sellerLocText">وقتی داخل فروشگاه هستی این دکمه را بزن.</span></div>
 <button type="submit">ثبت فروشگاه</button>
 </form>
@@ -315,6 +316,7 @@ button,summary{min-height:34px;padding:6px 12px;margin:2px}
 <label>فروشگاه من</label><select id="adStore" required></select>
 <label>عنوان تبلیغ</label><input id="adTitle" required maxlength="100" placeholder="مثلاً حراج زمستانه">
 <label>توضیح کوتاه (اختیاری)</label><textarea id="adText" maxlength="300"></textarea>
+<label>قیمت به تومان (اختیاری)</label><input id="adPrice" type="text" inputmode="numeric">
 <label>تا ۵ عکس (با هم انتخاب کن) یا یک فیلم</label><input id="adFile" type="file" accept="image/*,video/mp4,video/webm" multiple required>
 <button type="submit">ارسال تبلیغ</button>
 </form><div id="myAds"></div>
@@ -330,7 +332,7 @@ button,summary{min-height:34px;padding:6px 12px;margin:2px}
 <div id="adminStores"></div>
 <hr><h3>ثبت فروشگاه توسط مدیر</h3>
 <form id="adminStoreForm" class="grid">
-<div><label>نام فروشگاه</label><input id="asName" required></div><div><label>استان</label><input id="asProvince" placeholder="مثلاً آذربایجان غربی" required></div><div><label>شهر</label><input id="asCity" required></div><div><label>تلفن</label><input id="asPhone"></div><div style="grid-column:1/-1"><label>آدرس</label><input id="asAddress"></div>
+<div><label>نام فروشگاه</label><input id="asName" required></div><div><label>استان</label><input id="asProvince" placeholder="مثلاً آذربایجان غربی" required></div><div><label>شهر</label><input id="asCity" required></div><div><label>تلفن</label><input id="asPhone" inputmode="tel" required></div><div style="grid-column:1/-1"><label>آدرس</label><input id="asAddress"></div>
 <div><label>وضعیت</label><select id="asStatus"><option value="approved">تأیید شده</option><option value="pending">در انتظار تأیید</option></select></div>
 <div><button type="submit">ثبت فروشگاه</button></div>
 </form>
@@ -650,6 +652,7 @@ $("sellerStoreForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!currentUser)return;
  const row={name:$("sellerStoreName").value.trim(),province:$("sellerProvince").value.trim(),city:$("sellerCity").value.trim(),address:$("sellerAddress").value.trim()||null,phone:$("sellerPhone").value.trim()||null,instagram:igName($("sellerInstagram").value)||null,lat:newStorePos?newStorePos.lat:null,lng:newStorePos?newStorePos.lng:null,user_id:currentUser.id,approval_status:"pending"};
  if(!igValid($("sellerInstagram").value)){toast("آیدی اینستاگرام درست نیست.",true);return;}
+ if(!hasContact(row.phone,row.instagram)){toast("حداقل یک راه تماس (شماره تلفن یا اینستاگرام) را وارد کن.",true);return;}
  await guard(e.submitter,async()=>{
   const {error}=await db.from("stores").insert(row);
   if(error){toast("ثبت فروشگاه ناموفق: "+error.message,true);return;}
@@ -660,7 +663,7 @@ async function loadSellerData(){
  if(!currentUser)return;
  const {data,error}=await db.from("stores").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
  myStores=data||[];
- $("sellerStores").innerHTML=error?"خطا در دریافت فروشگاه‌ها: "+safe(error.message):myStores.map(s=>`<div class="notice"><b>${safe(s.name)}</b> — ${safe(s.city)} — وضعیت: ${safe(storeStatus(s.approval_status))}${myStoreForm(s)}</div>`).join("")||"هنوز فروشگاهی ثبت نکرده‌ای.";
+ $("sellerStores").innerHTML=error?"خطا در دریافت فروشگاه‌ها: "+safe(error.message):myStores.map(s=>`<div class="notice"><b>${safe(s.name)}</b> — ${safe(s.city)} — وضعیت: ${safe(storeStatus(s.approval_status))}${hasContact(s.phone,s.instagram)?"":'<br><span class="tag off">راه تماس ندارد</span>'}${myStoreForm(s)}</div>`).join("")||"هنوز فروشگاهی ثبت نکرده‌ای.";
  const approved=myStores.filter(s=>s.approval_status==="approved");
  options("sellerPriceStore",approved,s=>s.name+" - "+s.city);options("adStore",approved,s=>s.name+" - "+s.city);$("adForm").querySelector("button").disabled=!approved.length;options("bulkStore",approved,s=>s.name+" - "+s.city);$("bulkFile").disabled=!approved.length;
  $("sellerNotice").textContent=approved.length?"فروشگاه تأییدشده داری؛ می‌توانی قیمت ثبت کنی.":"پس از تأیید فروشگاه توسط مدیریت، فرم ثبت قیمت فعال می‌شود.";
@@ -675,9 +678,11 @@ function productRow(prefix){return {name:$(prefix+"Name").value.trim(),brand:$(p
 function dupProduct(row){const k=norm([row.name,row.brand,row.model].join("|"));return products.find(p=>norm([p.name,p.brand,p.model].join("|"))===k);}
 // اگر ثبت قیمت جدید خطا داد، قیمت‌های قبلی دوباره فعال می‌شوند
 async function restorePrices(ids){for(let i=0;i<ids.length;i+=100){const {error}=await db.from("prices").update({is_active:true}).in("id",ids.slice(i,i+100));if(error)toast("قیمت قبلی دوباره فعال نشد؛ از فهرست قیمت‌ها فعالش کن.",true);}}
+function noContact(storeId){const s=myStores.find(m=>String(m.id)===String(storeId));return !!s&&!hasContact(s.phone,s.instagram);}
 async function submitPrice(storeId,productId,price,discount,payment,terms,end,btn,files=[],stock=null){
  if(!storeId||!productId||!Number.isFinite(price)||price<=0||!Number.isFinite(discount)||discount<0||discount>price){toast("اطلاعات قیمت یا تخفیف معتبر نیست.",true);return false;}
  if(end&&discount===0){toast("برای تاریخ پایان تخفیف، مقدار تخفیف را وارد کن.",true);return false;}
+ if(noContact(storeId)){toast("این فروشگاه راه تماس ندارد؛ اول در «ویرایش مشخصات» شماره تلفن یا اینستاگرام را ثبت کن.",true);return false;}
  if(!checkPhotos(files))return false;
  return guard(btn,async()=>{
   const photos=await uploadPhotos("biz",files);if(!photos)return false;
@@ -794,6 +799,7 @@ $("bulkSampleBtn").addEventListener("click",()=>{
 });
 $("bulkConfirm").addEventListener("click",async e=>{
  const storeId=$("bulkStore").value,ok=bulkRows.filter(r=>!r.error);
+ if(noContact(storeId)){toast("این فروشگاه راه تماس ندارد؛ اول در «ویرایش مشخصات» شماره تلفن یا اینستاگرام را ثبت کن.",true);return;}
  if(!currentUser||!storeId){toast("ابتدا یک فروشگاه تأییدشده انتخاب کن.",true);return;}
  if(!ok.length){toast("ردیف درستی برای ثبت نیست.",true);return;}
  if(!confirm(ok.length.toLocaleString("fa-IR")+" قیمت برای فروشگاه انتخاب‌شده ثبت شود؟"))return;
@@ -875,9 +881,10 @@ async function toggleTrust(id){
 }
 async function setStoreStatus(id,status){if(!isAdmin)return;const {error}=await db.from("stores").update({approval_status:status,updated_at:new Date().toISOString()}).eq("id",id);if(error){toast("تغییر وضعیت ناموفق: "+error.message,true);return;}await loadPublicData();toast("وضعیت فروشگاه به‌روزرسانی شد.");}
 async function editStore(id){
- const {data:s,error}=await db.from("stores").select("name,province,city,address,phone").eq("id",id).single();if(error){toast(error.message,true);return;}
+ const {data:s,error}=await db.from("stores").select("name,province,city,address,phone,instagram").eq("id",id).single();if(error){toast(error.message,true);return;}
  const name=prompt("نام فروشگاه",s.name);if(name===null)return;const city=prompt("شهر",s.city);if(city===null)return;const address=prompt("آدرس",s.address||"");if(address===null)return;const phone=prompt("تلفن",s.phone||"");if(phone===null)return;
  if(!name.trim()||!city.trim()){toast("نام و شهر نباید خالی باشد.",true);return;}
+ if(!hasContact(phone,s.instagram)){toast("حداقل یک راه تماس (شماره تلفن یا اینستاگرام) را وارد کن.",true);return;}
  const {error:ue}=await db.from("stores").update({name:name.trim(),city:city.trim(),address:address.trim()||null,phone:phone.trim()||null,updated_at:new Date().toISOString()}).eq("id",id);
  if(ue){toast("ویرایش ناموفق: "+ue.message,true);return;}await loadPublicData();toast("فروشگاه ویرایش شد.");
 }
@@ -956,6 +963,7 @@ $("sellerLocBtn").addEventListener("click",async e=>{
 function latinDigits(v){return String(v??"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));}
 function telNumber(v){return latinDigits(v).replace(/[^0-9+]/g,"");}
 function igName(v){return String(v??"").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/^@/,"").replace(/[\/?].*$/,"");}
+function hasContact(phone,ig){return telNumber(phone).length>=8||!!(igName(ig)&&igValid(ig));}
 function igValid(v){return !String(v??"").trim()||/^[A-Za-z0-9._]{1,30}$/.test(igName(v));}
 function ageHtml(d){
  const days=Math.floor((Date.now()-new Date(d).getTime())/86400000);
@@ -1011,6 +1019,7 @@ async function setMyStoreLoc(id){
 async function saveMyStore(id){
  const s=myStores.find(m=>String(m.id)===String(id));if(!s)return;
  const ig=$("msIg-"+id).value;if(!igValid(ig)){toast("آیدی اینستاگرام درست نیست.",true);return;}
+ if(!hasContact($("msPhone-"+id).value,ig)){toast("حداقل یک راه تماس (شماره تلفن یا اینستاگرام) را وارد کن.",true);return;}
  const p=editPos.get(String(id));
  const {error}=await db.rpc("update_my_store",{p_id:String(id),p_phone:$("msPhone-"+id).value.trim(),p_address:$("msAddress-"+id).value.trim(),p_instagram:igName(ig),p_lat:p?p.lat:null,p_lng:p?p.lng:null});
  if(error){toast("ذخیره ناموفق: "+error.message,true);return;}
@@ -1054,7 +1063,7 @@ function adStatus(a){
  return ({pending:"در انتظار تأیید",approved:"در حال نمایش",rejected:"رد شده"})[a.status]||a.status;
 }
 async function loadAds(){
- const {data,error}=await db.from("store_ads").select("id,title,body,media_path,media_type,extra_paths,stores(name,city,phone,instagram,approval_status)").eq("status","approved").gt("ends_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(20);
+ const {data,error}=await db.from("store_ads").select("id,title,body,price,media_path,media_type,extra_paths,stores(name,city,phone,instagram,approval_status)").eq("status","approved").gt("ends_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(20);
  ads=error?[]:(data||[]).filter(a=>a.stores&&a.stores.approval_status==="approved");
  renderAds();
 }
@@ -1063,7 +1072,7 @@ function renderAds(){
  $("adsSection").classList.toggle("hidden",!rows.length);
  $("ads").innerHTML=rows.map(a=>{
   const s=a.stores,tel=telNumber(s.phone),ig=igName(s.instagram);
-  return `<div class="ad">${adCover(a)}<div class="body"><h3>${safe(a.title)}</h3><div class="info">${safe(a.body||"")}</div><div class="info"><b>${safe(s.name)}</b> — ${safe(s.city)}</div>
+  return `<div class="ad">${adCover(a)}<div class="body"><h3>${safe(a.title)}</h3><div class="info">${safe(a.body||"")}</div>${a.price?`<div class="price">${money(a.price)}</div>`:""}<div class="info"><b>${safe(s.name)}</b> — ${safe(s.city)}</div>
   <div>${tel?`<a href="tel:${safe(tel)}">📞 تماس</a> `:""}${ig?`<a href="https://www.instagram.com/${safe(encodeURIComponent(ig))}/" target="_blank" rel="noopener">📷 اینستاگرام</a>`:""}</div></div></div>`;
  }).join("");
 }
@@ -1092,6 +1101,8 @@ $("adForm").addEventListener("submit",async e=>{
  if(files.length>1&&(files.length>5||files.some(f=>!f.type.startsWith("image/")))){toast("یا تا ۵ عکس انتخاب کن، یا فقط یک فیلم.",true);return;}
  if(!isVideo&&!file.type.startsWith("image/")){toast("فقط عکس، MP4 یا WebM قابل قبول است.",true);return;}
  if(isVideo&&file.size>AD_VIDEO_MB*1024*1024){toast("حجم فیلم باید حداکثر ۱۵ مگابایت باشد.",true);return;}
+ const priceText=$("adPrice").value.trim(),price=priceText?num(priceText):null;
+ if(priceText&&!(Number.isInteger(price)&&price>0)){toast("قیمت معتبر نیست.",true);return;}
  await guard(btn,async()=>{
   btn.textContent="در حال آپلود...";
   try{
@@ -1102,7 +1113,7 @@ $("adForm").addEventListener("submit",async e=>{
     if(up.error){toast("آپلود ناموفق: "+up.error.message,true);return;}
     paths=[path];
    }else{paths=await uploadPhotos(AD_BUCKET,files);if(!paths)return;}
-   const {error}=await db.from("store_ads").insert({store_id:storeId,user_id:currentUser.id,title,body:$("adText").value.trim()||null,media_path:paths[0],extra_paths:paths.slice(1),media_type:isVideo?"video":"image"});
+   const {error}=await db.from("store_ads").insert({store_id:storeId,user_id:currentUser.id,title,body:$("adText").value.trim()||null,price,media_path:paths[0],extra_paths:paths.slice(1),media_type:isVideo?"video":"image"});
    if(error){await db.storage.from(AD_BUCKET).remove(paths);toast("ثبت تبلیغ ناموفق: "+error.message,true);return;}
    e.target.reset();toast("تبلیغ ارسال شد. تبلیغ فروشگاه مورداعتماد فوراً و بقیه پس از تأیید مدیریت نمایش داده می‌شود.");await loadAds();await loadMyAds();if(isAdmin)await loadAdminAds();
   }finally{btn.textContent="ارسال تبلیغ";}
@@ -1110,7 +1121,7 @@ $("adForm").addEventListener("submit",async e=>{
 });
 function adRow(a,admin){
  const id=safe(a.id);
- return `<div class="notice"><div class="ad">${adMedia(a)}</div><b>${safe(a.title)}</b> — ${safe(a.stores?.name)} — ${safe(adStatus(a))}${a.body?"<br>"+safe(a.body):""}<br>${admin?`<button data-act="adstatus" data-id="${id}" data-status="approved">تأیید (۳۰ روز)</button><button class="secondary" data-act="adstatus" data-id="${id}" data-status="rejected">رد</button>`:""}<button class="danger" data-act="delad" data-id="${id}" data-path="${safe([a.media_path,...(a.extra_paths||[])].join("|"))}">حذف</button></div>`;
+ return `<div class="notice"><div class="ad">${adMedia(a)}</div><b>${safe(a.title)}</b> — ${safe(a.stores?.name)} — ${safe(adStatus(a))}${a.body?"<br>"+safe(a.body):""}${a.price?"<br>"+money(a.price):""}<br>${admin?`<button class="light" data-act="adprice" data-id="${id}">قیمت</button><button data-act="adstatus" data-id="${id}" data-status="approved">تأیید (۳۰ روز)</button><button class="secondary" data-act="adstatus" data-id="${id}" data-status="rejected">رد</button>`:""}<button class="danger" data-act="delad" data-id="${id}" data-path="${safe([a.media_path,...(a.extra_paths||[])].join("|"))}">حذف</button></div>`;
 }
 async function loadMyAds(){
  if(!currentUser)return;
@@ -1121,6 +1132,12 @@ async function loadAdminAds(){
  if(!isAdmin)return;
  const {data,error}=await db.from("store_ads").select("*,stores(name)").order("created_at",{ascending:false}).limit(50);
  $("adminAds").innerHTML=error?"خطا: "+safe(error.message):(data||[]).map(a=>adRow(a,true)).join("")||"تبلیغی ثبت نشده.";
+}
+async function setAdPrice(id){
+ const v=prompt("قیمت تبلیغ به تومان (خالی = بدون قیمت)");if(v===null)return;
+ const price=v.trim()?num(v):null;if(v.trim()&&!(Number.isInteger(price)&&price>0)){toast("قیمت معتبر نیست.",true);return;}
+ const {error}=await db.from("store_ads").update({price}).eq("id",id);if(error){toast(error.message,true);return;}
+ await loadAds();await loadAdminAds();await loadMyAds();toast("ذخیره شد.");
 }
 async function setAdStatus(id,status){
  if(!isAdmin)return;
@@ -1145,7 +1162,7 @@ const actions={
  delprice:d=>deletePrice(d.id),toggleprice:d=>togglePrice(d.id,d.active==="true"),editprice:d=>editPrice(d.id),guide:()=>openGuide(),
  report:d=>reportPrice(d.id),delreport:d=>deleteReport(d.id),share:d=>sharePrice(d.id),copylink:d=>copyLink(d.id),
  mystoreloc:d=>setMyStoreLoc(d.id),mystoresave:d=>saveMyStore(d.id),
- adstatus:d=>setAdStatus(d.id,d.status),trust:d=>toggleTrust(d.id),delad:d=>deleteAd(d.id,d.path),
+ adstatus:d=>setAdStatus(d.id,d.status),adprice:d=>setAdPrice(d.id),trust:d=>toggleTrust(d.id),delad:d=>deleteAd(d.id,d.path),
  editbiz:d=>editBiz(d.id),bizstatus:d=>setBizStatus(d.id,d.status),delbiz:d=>deleteBiz(d.id,d.path),
  pricepage:d=>{adminPricePage=Math.max(0,adminPricePage+Number(d.dir));return loadAdminData();}
 };
@@ -1449,6 +1466,13 @@ Object.keys(LANGS).forEach(k=>{
 if(L==="fa")return;
 /* هر خط: فارسی ~ کوردی ~ تورکی */
 const RAW=`
+قیمت به تومان (اختیاری)~نرخ بە تمەن (ئارەزوومەندانە)~قیمت تومنله (ایختیاری)
+قیمت معتبر نیست.~نرخ دروست نییە.~قیمت دوز دئییل.
+حداقل یکی از شماره تماس یا اینستاگرام اجباری است.~لانیکەم یەکێک لە ژمارەی تەلەفۆن یان ئینستاگرام پێویستە.~تلفن نؤمره‌سی یا اینستاقرامدان ان آزی بیری مجبوریدیر.
+حداقل یک راه تماس (شماره تلفن یا اینستاگرام) را وارد کن.~لانیکەم یەک ڕێگەی پەیوەندی (تەلەفۆن یان ئینستاگرام) بنووسە.~ان آزی بیر علاقه یولو (تلفن یا اینستاقرام) یازین.
+این فروشگاه راه تماس ندارد؛ اول در «ویرایش مشخصات» شماره تلفن یا اینستاگرام را ثبت کن.~ئەم فرۆشگایە ڕێگەی پەیوەندی نییە؛ سەرەتا تەلەفۆن یان ئینستاگرام تۆمار بکە.~بو ماغازانین علاقه یولو یوخدو؛ اول تلفن یا اینستاقرام قئید ائدین.
+آیدی اینستاگرام فروشگاه~ئایدی ئینستاگرامی فرۆشگا~ماغازا اینستاقرام آیدی‌سی
+راه تماس ندارد~ڕێگەی پەیوەندی نییە~علاقه یولو یوخدو
 🛡️ راهنمای خرید امن~🛡️ ڕێنمایی کڕینی پارێزراو~🛡️ امن آلیش-وئریش بلدچیسی
 هم‌قیمت فروشنده کالا نیست و پولی از شما دریافت نمی‌کند. خرید بین شما و فروشگاه انجام می‌شود.~هاونرخ فرۆشیاری کاڵا نییە و پارەت لێ وەرناگرێت. کڕین لە نێوان تۆ و فرۆشگادایە.~هم‌قیمت مال ساتمیر و سیزدن پول آلمیر. آلیش-وئریش سیزینله ماغازا آراسیندادیر.
 قبل از رفتن یا پرداخت، تماس بگیرید و قیمت، موجودی و مشخصات کالا را بپرسید.~پێش ڕۆیشتن یان پارەدان، پەیوەندی بکە و نرخ و بەردەستبوون و تایبەتمەندی کاڵا بپرسە.~گئتمکدن یا پول وئرمکدن قاباق زنگ وورون، قیمتی، موجودلوغو و مالین مشخصاتینی سوروشون.
