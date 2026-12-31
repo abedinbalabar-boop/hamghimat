@@ -1842,5 +1842,89 @@ $("logErr").onclick=function(){show("error")};
 $("logChg").onclick=function(){show("change")};
 })();
 </script>
+<style>
+.btn3d{display:block;width:100%;margin:6px 0;background:#10241b;color:#e6cd98;border:1px solid #c9a96a;border-radius:10px;padding:8px;font:inherit;font-weight:700}
+#v3d{position:fixed;inset:0;z-index:120;background:#0b0f0e;color:#f1efe9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#v3d[hidden]{display:none}
+#v3dStage{width:min(92vw,420px);height:min(60vh,440px);border-radius:24px;background:radial-gradient(ellipse at 50% 35%,#31463d,#0e1311 70%);perspective:900px;display:grid;place-items:center;overflow:hidden;touch-action:none}
+#v3dObj{position:relative;transform-style:preserve-3d}
+#v3dObj img{position:absolute;inset:0;width:100%;height:100%;border-radius:14px;pointer-events:none}
+#v3dName{font-weight:700;text-align:center;padding:0 16px}
+#v3dThumbs{display:flex;gap:8px;max-width:92vw;overflow-x:auto}
+#v3dThumbs button{flex:0 0 58px;height:58px;border-radius:10px;border:2px solid transparent;background:#fff center/contain no-repeat;padding:0}
+#v3dThumbs button.on{border-color:#c9a96a}
+#v3dClose{background:#c9a96a;color:#111;border:0;border-radius:12px;padding:10px 34px;font:inherit;font-weight:700}
+</style>
+<div id="v3d" hidden role="dialog" aria-modal="true" aria-label="نمای سه‌بعدی">
+<div id="v3dName"></div>
+<div id="v3dStage"><div id="v3dObj"></div></div>
+<div id="v3dThumbs"></div>
+<small>با انگشت بچرخان</small>
+<button type="button" id="v3dClose">بستن</button>
+</div>
+<script>
+/* نمای سه‌بعدی عکس کالا و آگهی؛ عکس اصلی تغییر نمی‌کند */
+(function(){
+var view=document.getElementById("v3d"),stage=document.getElementById("v3dStage"),obj=document.getElementById("v3dObj"),thumbs=document.getElementById("v3dThumbs");
+var job=0,ang=0,px=null,t=0,last=0,raf=0;
+
+/* خود عکس (با پس‌زمینه) به شکل یک تابلوی ضخیم سه‌بعدی */
+function show(src){
+  var my=++job;obj.innerHTML="";
+  [].forEach.call(thumbs.children,function(b){b.className=b.dataset.src===src?"on":""});
+  var img=new Image();
+  img.onload=function(){
+    if(my!==job)return;
+    var W=stage.clientWidth*.8,H=stage.clientHeight*.82,k=Math.min(W/img.naturalWidth,H/img.naturalHeight);
+    obj.style.width=Math.round(img.naturalWidth*k)+"px";obj.style.height=Math.round(img.naturalHeight*k)+"px";
+    for(var i=0,n=14;i<n;i++){
+      var m=new Image();m.src=src;m.alt="";
+      m.style.transform="translateZ("+((i-n/2)*1.5)+"px)";
+      if(i<n-1)m.style.filter="brightness("+(0.35+0.3*i/n)+")";
+      obj.appendChild(m);
+    }
+  };
+  img.src=src;
+}
+function loop(){
+  if(px===null&&Date.now()-last>1500){t+=.018;ang+=(Math.sin(t)*30-ang)*.05}
+  obj.style.transform="rotateX(-4deg) rotateY("+ang+"deg)";
+  raf=requestAnimationFrame(loop);
+}
+function hide(){view.hidden=true;job++;obj.innerHTML="";cancelAnimationFrame(raf);px=null}
+function close(){if(history.state&&history.state.v3d)history.back();else hide()}
+function open(list,name){
+  document.getElementById("v3dName").textContent=name;
+  thumbs.innerHTML="";
+  if(list.length>1)list.forEach(function(s){
+    var b=document.createElement("button");b.type="button";b.dataset.src=s;b.setAttribute("aria-label","عکس");
+    b.style.backgroundImage='url("'+s+'")';b.onclick=function(){show(s)};thumbs.appendChild(b);
+  });
+  view.hidden=false;ang=0;last=0;t=0;history.pushState({v3d:1},"");show(list[0]);cancelAnimationFrame(raf);loop();
+}
+stage.onpointerdown=function(e){px=e.clientX;stage.setPointerCapture(e.pointerId)};
+stage.onpointermove=function(e){if(px===null)return;ang=Math.max(-55,Math.min(55,ang+(e.clientX-px)*.45));px=e.clientX;last=Date.now()};
+stage.onpointerup=stage.onpointercancel=function(){px=null;last=Date.now()};
+document.getElementById("v3dClose").onclick=close;
+window.addEventListener("popstate",function(){if(!view.hidden)hide()});
+
+/* دکمه را روی کالای بازشده و آگهی‌ها می‌گذارد */
+function addButton(card,selector,body){
+  if(!body||body.querySelector(".btn3d"))return;
+  var list=[].map.call(card.querySelectorAll(selector),function(i){return i.src});
+  list=list.filter(function(s,i){return list.indexOf(s)===i});
+  if(!list.length)return;
+  var b=document.createElement("button");b.type="button";b.className="btn3d";b.textContent="نمای سه‌بعدی";
+  b.onclick=function(e){e.stopPropagation();var h=body.querySelector("h3");open(list,h?h.textContent:"")};
+  body.insertBefore(b,body.firstChild);
+}
+function scan(){
+  document.querySelectorAll("#results .pcard.open").forEach(function(c){addButton(c,".pic img, .offer .ads img",c.querySelector(".pbody"))});
+  document.querySelectorAll("#ads .ad").forEach(function(c){addButton(c,"a img",c.querySelector(".body"))});
+}
+["results","ads"].forEach(function(id){var el=document.getElementById(id);if(el)new MutationObserver(scan).observe(el,{childList:true,subtree:true})});
+scan();
+})();
+</script>
 </body>
 </html>
