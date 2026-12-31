@@ -286,8 +286,8 @@ button,summary{min-height:34px;padding:6px 12px;margin:2px}
 <label>دسته‌بندی</label><select id="spCategory"></select>
 <label>مدل</label><input id="spModel">
 <label>گارانتی</label><input id="spWarranty">
-<label>وضعیت موجودی</label><select id="spStock"><option value="unknown">اعلام نشده</option><option value="in_stock">موجود</option><option value="out_of_stock">ناموجود</option><option value="preorder">پیش‌فروش</option></select>
 </div>
+<label>وضعیت موجودی</label><select id="spStock"><option value="unknown">اعلام نشده</option><option value="in_stock">موجود</option><option value="out_of_stock">ناموجود</option><option value="preorder">پیش‌فروش</option></select>
 <label>قیمت به تومان</label><input id="sellerPrice" type="text" inputmode="numeric" required>
 <label>تخفیف به تومان</label><input id="sellerDiscount" type="text" inputmode="numeric" value="0">
 <label>روش پرداخت</label><select id="sellerPayment"><option value="cash">نقدی</option><option value="installment">اقساطی</option><option value="both">نقدی و اقساطی</option></select>
@@ -363,8 +363,10 @@ button,summary{min-height:34px;padding:6px 12px;margin:2px}
 </main>
 <div id="storyView" class="hidden" role="dialog"></div>
 <nav id="nav"><button type="button" data-nav="home" class="on"><b>🏠</b>خانه</button><button type="button" data-nav="biz"><b>💼</b>مشاغل</button><button type="button" data-nav="fav"><b>♡</b>علاقه‌مندی</button><button type="button" data-nav="me"><b>👤</b>حساب من</button></nav>
+<dialog id="guide"><h2>🛡️ راهنمای خرید امن</h2><p class="info">هم‌قیمت فروشنده کالا نیست و پولی از شما دریافت نمی‌کند. خرید بین شما و فروشگاه انجام می‌شود.</p><ul><li>قبل از رفتن یا پرداخت، تماس بگیرید و قیمت، موجودی و مشخصات کالا را بپرسید.</li><li>تا کالا را ندیده‌اید، بیعانه یا پول کارت‌به‌کارت واریز نکنید. خرید حضوری امن‌تر است.</li><li>رمز کارت، رمز پویا و کد پیامکی را به هیچ‌کس ندهید.</li><li>کالا را پیش از پرداخت بررسی کنید و سالم‌بودن، مدل و گارانتی را ببینید.</li><li>رسید یا فاکتور بگیرید و شرایط تعویض و پس‌گرفتن را بپرسید.</li><li>قیمتی که خیلی پایین‌تر از بازار است، نیاز به دقت بیشتری دارد.</li><li>اگر قیمت یا موجودی درست نبود، دکمه «گزارش» را بزنید تا بررسی شود.</li><li>شکایت خرید: سامانه ۱۲۴ حمایت از مصرف‌کنندگان. کلاهبرداری اینترنتی: پلیس فتا.</li></ul><p><a href="https://cyberpolice.ir" target="_blank" rel="noopener">cyberpolice.ir</a></p><button type="button" id="guideClose">بستن</button></dialog>
+<style>#guide{border:0;border-radius:16px;padding:18px;width:min(92vw,520px);max-height:85vh;background:var(--card);color:var(--ink);line-height:2}#guide::backdrop{background:rgba(0,0,0,.55)}#guide ul{padding-inline-start:20px}#guide button{width:100%}</style>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<footer>هم‌قیمت | مقایسه هوشمند قیمت‌ها<br><a href="https://www.instagram.com/hamghaimat.ir/" target="_blank" rel="noopener">📷 اینستاگرام هم‌قیمت</a><br>پشتیبانی: <a href="mailto:abedinbalabar@gmail.com">abedinbalabar@gmail.com</a><br><a href="tel:09937912137">📞 ۰۹۹۳۷۹۱۲۱۳۷</a><br><a href="privacy.html">حریم خصوصی</a></footer>
+<footer>هم‌قیمت | مقایسه هوشمند قیمت‌ها<br><a href="https://www.instagram.com/hamghaimat.ir/" target="_blank" rel="noopener">📷 اینستاگرام هم‌قیمت</a><br>پشتیبانی: <a href="mailto:abedinbalabar@gmail.com">abedinbalabar@gmail.com</a><br><a href="tel:09937912137">📞 ۰۹۹۳۷۹۱۲۱۳۷</a><br><a href="privacy.html">حریم خصوصی</a><br><button type="button" class="light" id="guideOpen">🛡️ راهنمای خرید امن</button></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <script>
 /* ثبت خطاها */
@@ -416,6 +418,7 @@ function hideAuth(){$("authPanel").classList.add("hidden");}
 function paymentLabel(v){return ({cash:"نقدی",installment:"اقساطی",both:"نقدی و اقساطی"})[v]||v||"ثبت نشده";}
 function storeStatus(s){return ({pending:"در انتظار تأیید",approved:"تأیید شده",rejected:"رد شده",suspended:"تعلیق شده"})[s]||"نامشخص";}
 function stockLabel(s){return ({in_stock:["موجود",""],out_of_stock:["ناموجود","off"],preorder:["پیش‌فروش","warn"]})[s]||["موجودی نامشخص","warn"];}
+function offerStock(x){return x.stock_status||x.products?.stock_status||"unknown";}
 function effDiscount(x){const d=Number(x.discount||0);if(x.discount_ends_at&&new Date(x.discount_ends_at).getTime()<Date.now())return 0;return d;}
 function finalPrice(x){return Math.max(0,Number(x.price)-effDiscount(x));}
 function fmtDate(d){return d?new Date(d).toLocaleDateString("fa-IR"):"—";}
@@ -425,7 +428,7 @@ async function guard(btn,fn){if(btn)btn.disabled=true;try{return await fn();}cat
 async function loadPublicData(){
  $("status").textContent="در حال دریافت قیمت‌ها...";
  const [p,s,g]=await Promise.all([
-  db.from("prices").select("id,store_id,product_id,price,discount,payment_type,payment_terms,discount_ends_at,is_active,created_at,photo_paths,stores(id,name,province,city,approval_status,phone,address,instagram,lat,lng),products(id,name,category,brand,model,warranty,stock_status)").eq("is_active",true).order("created_at",{ascending:false}).limit(2000),
+  db.from("prices").select("id,store_id,product_id,price,discount,payment_type,payment_terms,discount_ends_at,is_active,created_at,photo_paths,stock_status,stores(id,name,province,city,approval_status,phone,address,instagram,lat,lng),products(id,name,category,brand,model,warranty,stock_status)").eq("is_active",true).order("created_at",{ascending:false}).limit(2000),
   db.from("stores").select("id,name,province,city,approval_status").order("name"),
   db.from("products").select("id,name,category,brand,model,warranty,stock_status").order("name")
  ]);
@@ -476,8 +479,8 @@ function renderPrices(){
   const p=all[0].products;
   if(favOnly&&!favs.includes(String(pid)))continue;
   if(cat&&p.category!==cat)continue;
-  if(onlyStock&&p.stock_status!==onlyStock)continue;
   let offers=city?all.filter(o=>o.stores.city===city):all;
+  if(onlyStock)offers=offers.filter(o=>offerStock(o)===onlyStock);
   if(!offers.length)continue;
   if(q){
    const words=q.split(" ").filter(Boolean);
@@ -495,7 +498,7 @@ function renderPrices(){
   groups.sort((a,b)=>distKm(a.offers[0].stores)-distKm(b.offers[0].stores));
  } else groups.sort((a,b)=>sort==="name"?a.p.name.localeCompare(b.p.name,"fa"):sort==="new"?Math.max(...b.offers.map(o=>+new Date(o.created_at)))-Math.max(...a.offers.map(o=>+new Date(o.created_at))):finalPrice(a.offers[0])-finalPrice(b.offers[0]));
  $("results").innerHTML=groups.length?groups.map(g=>{
-  const {p,offers}=g,all=offers.map(finalPrice),best=Math.min(...all),worst=Math.max(...all),[sl,sc]=stockLabel(p.stock_status);
+  const {p,offers}=g,all=offers.map(finalPrice),best=Math.min(...all),worst=Math.max(...all),[sl,sc]=stockLabel((offers.find(o=>offerStock(o)==="in_stock")?"in_stock":offerStock(offers[0])));
   const open=openCards.has(String(g.pid))||groups.length===1,fav=favs.includes(String(g.pid));
   const withPic=offers.find(o=>o.photo_paths&&o.photo_paths.length);
   const pic=withPic?`<img src="${safe(db.storage.from("biz").getPublicUrl(withPic.photo_paths[0]).data.publicUrl)}" alt="${safe(p.name)}" loading="lazy">`:catIcon(p.category);
@@ -520,10 +523,11 @@ function renderChips(){
 function offerHtml(x,best){
  const s=x.stores,d=effDiscount(x),fin=finalPrice(x);
  return `<div class="offer${best?" best":""}"><div class="row"><div><b>${safe(s.name)}</b> <span class="info">— ${safe(s.city||"—")}</span>${best?' <span class="tag">ارزان‌ترین</span>':""}</div><div class="p">${money(fin)}</div></div>
+ <div><span class="tag ${stockLabel(offerStock(x))[1]}">${stockLabel(offerStock(x))[0]}</span></div>
  <div class="info">${d?`قبل از تخفیف: <s>${money(x.price)}</s> | تخفیف: ${money(d)}<br>`:""}پرداخت: ${safe(paymentLabel(x.payment_type))}${x.payment_terms?" | شرایط: "+safe(x.payment_terms):""}${x.discount_ends_at&&d?"<br>پایان تخفیف: "+safe(new Date(x.discount_ends_at).toLocaleString("fa-IR")):""}<br>ثبت قیمت: ${ageHtml(x.created_at)}${s.address?"<br>آدرس: "+safe(s.address):""}${myPos&&hasPos(s)?"<br>فاصله تقریبی: "+distText(distKm(s)):""}</div>
  ${gallery("biz",x.photo_paths,x.products.name)}
  ${contactHtml(x,s,fin)}
- <button class="secondary" data-act="reviews" data-store="${safe(x.store_id)}" data-price="${safe(x.id)}">امتیاز و نظر</button><div id="review-${safe(x.id)}" class="hidden"></div></div>`;
+ <button class="secondary" data-act="reviews" data-store="${safe(x.store_id)}" data-price="${safe(x.id)}">امتیاز و نظر</button> <button type="button" class="light" data-act="guide">🛡️ خرید امن</button><div id="review-${safe(x.id)}" class="hidden"></div></div>`;
 }
 ["search","fCity","fCategory","fSort","fStock"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",renderPrices));
 $("fCity").addEventListener("change",renderAds);
@@ -663,14 +667,15 @@ async function loadSellerData(){
  $("sellerPriceForm").querySelector("button").disabled=!approved.length;
  const ids=myStores.map(s=>s.id);
  if(!ids.length){$("sellerPrices").textContent="هنوز فروشگاهی برای نمایش وجود ندارد.";return;}
- const {data:rows,error:pe}=await db.from("prices").select("id,price,discount,is_active,created_at,stores(name),products(name)").in("store_id",ids).order("created_at",{ascending:false});
- $("sellerPrices").innerHTML=pe?"خطا: "+safe(pe.message):(rows||[]).map(p=>`<div class="notice">${safe(p.products?.name)} | ${safe(p.stores?.name)} — ${money(Math.max(0,Number(p.price)-Number(p.discount||0)))} — ${p.is_active?"فعال":"غیرفعال"} <button class="light" data-act="editprice" data-id="${safe(p.id)}" data-price="${Number(p.price)}" data-discount="${Number(p.discount||0)}">ویرایش</button><button class="secondary" data-act="toggleprice" data-id="${safe(p.id)}" data-active="${!p.is_active}">${p.is_active?"غیرفعال‌کردن":"فعال‌کردن"}</button></div>`).join("")||"قیمتی ثبت نشده است.";
+ const {data:rows,error:pe}=await db.from("prices").select("id,price,discount,is_active,created_at,payment_type,payment_terms,discount_ends_at,photo_paths,stock_status,stores(name),products(name,stock_status)").in("store_id",ids).order("created_at",{ascending:false});
+ myPriceRows=rows||[];
+ $("sellerPrices").innerHTML=pe?"خطا: "+safe(pe.message):(rows||[]).map(p=>`<div class="notice">${safe(p.products?.name)} | ${safe(p.stores?.name)} — ${money(Math.max(0,Number(p.price)-Number(p.discount||0)))} — ${stockLabel(offerStock(p))[0]} — ${p.is_active?"فعال":"غیرفعال"} <button class="light" data-act="editprice" data-id="${safe(p.id)}">ویرایش</button><button class="secondary" data-act="toggleprice" data-id="${safe(p.id)}" data-active="${!p.is_active}">${p.is_active?"غیرفعال‌کردن":"فعال‌کردن"}</button><div id="edit-${safe(p.id)}"></div></div>`).join("")||"قیمتی ثبت نشده است.";
 }
 function productRow(prefix){return {name:$(prefix+"Name").value.trim(),brand:$(prefix+"Brand").value.trim()||null,category:$(prefix+"Category").value,model:$(prefix+"Model").value.trim()||null,warranty:$(prefix+"Warranty").value.trim()||null,stock_status:$(prefix+"Stock").value};}
 function dupProduct(row){const k=norm([row.name,row.brand,row.model].join("|"));return products.find(p=>norm([p.name,p.brand,p.model].join("|"))===k);}
 // اگر ثبت قیمت جدید خطا داد، قیمت‌های قبلی دوباره فعال می‌شوند
 async function restorePrices(ids){for(let i=0;i<ids.length;i+=100){const {error}=await db.from("prices").update({is_active:true}).in("id",ids.slice(i,i+100));if(error)toast("قیمت قبلی دوباره فعال نشد؛ از فهرست قیمت‌ها فعالش کن.",true);}}
-async function submitPrice(storeId,productId,price,discount,payment,terms,end,btn,files=[]){
+async function submitPrice(storeId,productId,price,discount,payment,terms,end,btn,files=[],stock=null){
  if(!storeId||!productId||!Number.isFinite(price)||price<=0||!Number.isFinite(discount)||discount<0||discount>price){toast("اطلاعات قیمت یا تخفیف معتبر نیست.",true);return false;}
  if(end&&discount===0){toast("برای تاریخ پایان تخفیف، مقدار تخفیف را وارد کن.",true);return false;}
  if(!checkPhotos(files))return false;
@@ -679,7 +684,7 @@ async function submitPrice(storeId,productId,price,discount,payment,terms,end,bt
   // قیمت‌های فعال قبلی همین فروشگاه و کالا غیرفعال می‌شوند تا فقط یک قیمت جاری بماند
   const {data:old,error:oe}=await db.from("prices").update({is_active:false}).eq("store_id",storeId).eq("product_id",productId).eq("is_active",true).select("id");
   if(oe){if(photos.length)await db.storage.from("biz").remove(photos);toast("ثبت قیمت ناموفق: "+oe.message,true);return false;}
-  const {error}=await db.from("prices").insert({store_id:storeId,product_id:productId,price,discount,payment_type:payment,payment_terms:terms||null,discount_ends_at:end?new Date(end).toISOString():null,is_active:true,photo_paths:photos});
+  const {error}=await db.from("prices").insert({store_id:storeId,product_id:productId,price,discount,payment_type:payment,payment_terms:terms||null,discount_ends_at:end?new Date(end).toISOString():null,is_active:true,photo_paths:photos,stock_status:stock});
   if(error){await restorePrices((old||[]).map(x=>x.id));if(photos.length)await db.storage.from("biz").remove(photos);toast("ثبت قیمت ناموفق: "+error.message,true);return false;}
   toast("قیمت ثبت شد.");await loadPublicData();return true;
  });
@@ -697,7 +702,7 @@ $("sellerPriceForm").addEventListener("submit",async e=>{
    if(!createdId)return;productId=createdId;
   }
  }
- const ok=await submitPrice($("sellerPriceStore").value,productId,num($("sellerPrice").value),num($("sellerDiscount").value||0),$("sellerPayment").value,$("sellerTerms").value.trim(),$("sellerDiscountEnd").value||null,btn,[...$("sellerPhotos").files]);
+ const ok=await submitPrice($("sellerPriceStore").value,productId,num($("sellerPrice").value),num($("sellerDiscount").value||0),$("sellerPayment").value,$("sellerTerms").value.trim(),$("sellerDiscountEnd").value||null,btn,[...$("sellerPhotos").files],$("spStock").value);
  if(ok){e.target.reset();$("sellerDiscount").value="0";sellerProductOptions();}
 });
 
@@ -880,10 +885,37 @@ async function deleteStore(id){if(!confirm("فروشگاه حذف شود؟ اگ�
 async function deleteProduct(id){if(!confirm("کالا حذف شود؟ اگر قیمت وابسته داشته باشد حذف نمی‌شود."))return;const {error}=await db.from("products").delete().eq("id",id);if(error){toast(error.message,true);return;}await loadPublicData();}
 async function deletePrice(id){if(!confirm("این قیمت حذف شود؟"))return;const {error}=await db.from("prices").delete().eq("id",id);if(error){toast(error.message,true);return;}await loadPublicData();}
 async function togglePrice(id,active){const {error}=await db.from("prices").update({is_active:active}).eq("id",id);if(error){toast(error.message,true);return;}await loadPublicData();}
-async function editPrice(id,oldPrice,oldDiscount){
- const a=prompt("قیمت جدید به تومان",String(oldPrice));if(a===null)return;const b=prompt("تخفیف جدید به تومان",String(oldDiscount));if(b===null)return;
- const price=num(a),discount=num(b||0);if(!Number.isFinite(price)||price<=0||!Number.isFinite(discount)||discount<0||discount>price){toast("مقادیر معتبر نیستند.",true);return;}
- const {error}=await db.from("prices").update({price,discount}).eq("id",id);if(error){toast("ویرایش قیمت ناموفق: "+error.message,true);return;}await loadPublicData();toast("قیمت ویرایش شد.");
+let myPriceRows=[];
+function localInput(d){if(!d)return "";const t=new Date(d);return new Date(t.getTime()-t.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+function editPrice(id){
+ const p=myPriceRows.find(r=>String(r.id)===String(id)),box=$("edit-"+id);if(!p||!box)return;
+ if(box.innerHTML){box.innerHTML="";return;}
+ const opt=(v,t,c)=>`<option value="${v}"${v===c?" selected":""}>${t}</option>`,st=offerStock(p),pay=p.payment_type||"cash";
+ box.innerHTML=`<form>
+ <label>وضعیت موجودی</label><select name="stock">${opt("in_stock","موجود",st)}${opt("out_of_stock","ناموجود",st)}${opt("preorder","پیش‌فروش",st)}${opt("unknown","اعلام نشده",st)}</select>
+ <label>قیمت به تومان</label><input name="price" inputmode="numeric" value="${Number(p.price)}">
+ <label>تخفیف به تومان</label><input name="discount" inputmode="numeric" value="${Number(p.discount||0)}">
+ <label>روش پرداخت</label><select name="payment">${opt("cash","نقدی",pay)}${opt("installment","اقساطی",pay)}${opt("both","نقدی و اقساطی",pay)}</select>
+ <label>شرایط فروش</label><textarea name="terms">${safe(p.payment_terms||"")}</textarea>
+ <label>پایان تخفیف (اختیاری)</label><input name="end" type="datetime-local" value="${localInput(p.discount_ends_at)}">
+ <label>عکس‌های تازه (اگر انتخاب نکنی، عکس‌های قبلی می‌مانند)</label><input name="photos" type="file" accept="image/*" multiple>
+ <button type="submit">ذخیره تغییرات</button></form>`;
+ box.firstElementChild.addEventListener("submit",e=>{e.preventDefault();savePrice(p,e.target,e.submitter);});
+}
+async function savePrice(p,f,btn){
+ const el=f.elements,price=num(el.price.value),discount=num(el.discount.value||0),end=el.end.value,files=[...el.photos.files];
+ if(!Number.isFinite(price)||price<=0||!Number.isFinite(discount)||discount<0||discount>price){toast("اطلاعات قیمت یا تخفیف معتبر نیست.",true);return;}
+ if(end&&discount===0){toast("برای تاریخ پایان تخفیف، مقدار تخفیف را وارد کن.",true);return;}
+ if(!checkPhotos(files))return;
+ await guard(btn,async()=>{
+  const row={price,discount,stock_status:el.stock.value,payment_type:el.payment.value,payment_terms:el.terms.value.trim()||null,discount_ends_at:end?new Date(end).toISOString():null};
+  let photos=[];
+  if(files.length){photos=await uploadPhotos("biz",files);if(!photos)return;row.photo_paths=photos;}
+  const {data,error}=await db.from("prices").update(row).eq("id",p.id).select("id");
+  if(error||!data?.length){if(photos.length)await db.storage.from("biz").remove(photos);toast("ویرایش قیمت ناموفق: "+(error?.message||"اجازه ویرایش نداری."),true);return;}
+  if(photos.length&&p.photo_paths?.length)await db.storage.from("biz").remove(p.photo_paths);
+  await loadPublicData();toast("قیمت ویرایش شد.");
+ });
 }
 
 /* ---------- موقعیت، تماس، اشتراک و گزارش ---------- */
@@ -1110,7 +1142,7 @@ async function deleteAd(id,path){
 const actions={
  fav:d=>toggleFav(d.id),alert:d=>createAlert(d.id),reviews:d=>loadReviews(d.store,d.price,false),delalert:d=>deleteAlert(d.id),
  storestatus:d=>setStoreStatus(d.id,d.status),editstore:d=>editStore(d.id),delstore:d=>deleteStore(d.id),delproduct:d=>deleteProduct(d.id),
- delprice:d=>deletePrice(d.id),toggleprice:d=>togglePrice(d.id,d.active==="true"),editprice:d=>editPrice(d.id,Number(d.price),Number(d.discount)),
+ delprice:d=>deletePrice(d.id),toggleprice:d=>togglePrice(d.id,d.active==="true"),editprice:d=>editPrice(d.id),guide:()=>openGuide(),
  report:d=>reportPrice(d.id),delreport:d=>deleteReport(d.id),share:d=>sharePrice(d.id),copylink:d=>copyLink(d.id),
  mystoreloc:d=>setMyStoreLoc(d.id),mystoresave:d=>saveMyStore(d.id),
  adstatus:d=>setAdStatus(d.id,d.status),trust:d=>toggleTrust(d.id),delad:d=>deleteAd(d.id,d.path),
@@ -1254,6 +1286,8 @@ function togglePanel(open){
  window.scrollTo(0,0);
  if(typeof navMark==="function")navMark(on&&currentUser?"me":document.body.classList.contains("biz")?"biz":favOnly?"fav":"home");
 }
+function openGuide(){const d=$("guide");if(!d.open)d.showModal();d.scrollTop=0;}
+$("guideOpen").addEventListener("click",openGuide);$("guideClose").addEventListener("click",()=>$("guide").close());
 function goTo(id){$(id).scrollIntoView({behavior:"smooth",block:"start"});}
 function resetBizForm(){
  editingBiz=null;$("bizForm").reset();$("bizBox").classList.add("hidden");$("bizFormTitle").textContent="ثبت شغل من";
@@ -1415,6 +1449,19 @@ Object.keys(LANGS).forEach(k=>{
 if(L==="fa")return;
 /* هر خط: فارسی ~ کوردی ~ تورکی */
 const RAW=`
+🛡️ راهنمای خرید امن~🛡️ ڕێنمایی کڕینی پارێزراو~🛡️ امن آلیش-وئریش بلدچیسی
+هم‌قیمت فروشنده کالا نیست و پولی از شما دریافت نمی‌کند. خرید بین شما و فروشگاه انجام می‌شود.~هاونرخ فرۆشیاری کاڵا نییە و پارەت لێ وەرناگرێت. کڕین لە نێوان تۆ و فرۆشگادایە.~هم‌قیمت مال ساتمیر و سیزدن پول آلمیر. آلیش-وئریش سیزینله ماغازا آراسیندادیر.
+قبل از رفتن یا پرداخت، تماس بگیرید و قیمت، موجودی و مشخصات کالا را بپرسید.~پێش ڕۆیشتن یان پارەدان، پەیوەندی بکە و نرخ و بەردەستبوون و تایبەتمەندی کاڵا بپرسە.~گئتمکدن یا پول وئرمکدن قاباق زنگ وورون، قیمتی، موجودلوغو و مالین مشخصاتینی سوروشون.
+تا کالا را ندیده‌اید، بیعانه یا پول کارت‌به‌کارت واریز نکنید. خرید حضوری امن‌تر است.~تا کاڵاکە نەبینیت، پێشەکی یان کارت بە کارت مەنێرە. کڕینی ڕاستەوخۆ پارێزراوترە.~مالی گؤرمه‌دن بئعانه یا کارت‌دان کارتا پول گؤندرمه‌یین. اؤزوز گئدیب آلماق داها امندیر.
+رمز کارت، رمز پویا و کد پیامکی را به هیچ‌کس ندهید.~وشەی نهێنی کارت و کۆدی نامە بە هیچ کەس مەدە.~کارت رمزینی و اس‌ام‌اس کودونو هئچ کیمه وئرمه‌یین.
+کالا را پیش از پرداخت بررسی کنید و سالم‌بودن، مدل و گارانتی را ببینید.~پێش پارەدان کاڵاکە بپشکنە: ساغی، مۆدێل و گەرەنتی.~پول وئرمکدن قاباق مالی یوخلایین: ساغلام‌لیغی، مودلی و ضمانتی.
+رسید یا فاکتور بگیرید و شرایط تعویض و پس‌گرفتن را بپرسید.~پسووڵە وەربگرە و مەرجەکانی گۆڕین و گەڕاندنەوە بپرسە.~رسید یا فاکتور آلین، دییشمک و قایتارماق شرطلرینی سوروشون.
+قیمتی که خیلی پایین‌تر از بازار است، نیاز به دقت بیشتری دارد.~نرخێک کە زۆر لە بازاڕ کەمترە، پێویستی بە وریایی زیاترە.~بازاردان چوخ اوجوز قیمته داها آرتیق دقت ائدین.
+اگر قیمت یا موجودی درست نبود، دکمه «گزارش» را بزنید تا بررسی شود.~ئەگەر نرخ یان بەردەستبوون ڕاست نەبوو، دوگمەی «ڕاپۆرت» لێبدە.~قیمت یا موجودلوق دوز اولماسا «گزارش» دویمه‌سینی وورون.
+شکایت خرید: سامانه ۱۲۴ حمایت از مصرف‌کنندگان. کلاهبرداری اینترنتی: پلیس فتا.~سکاڵای کڕین: ١٢٤. فێڵی ئینتەرنێتی: پۆلیسی فەتا.~آلیش شکایتی: ۱۲۴. اینترنت قوللوغو (کلاهبرداری): فتا پلیسی.
+🛡️ خرید امن~🛡️ کڕینی پارێزراو~🛡️ امن آلیش
+ذخیره تغییرات~پاشەکەوتکردنی گۆڕانکارییەکان~دییشیکلیکلری ساخلا
+عکس‌های تازه (اگر انتخاب نکنی، عکس‌های قبلی می‌مانند)~وێنەی نوێ (ئەگەر هەڵنەبژێریت، کۆنەکان دەمێنن)~تزه شکیل‌لر (سئچمه‌سن قاباقکیلار قالار)
 فیلترها~پاڵێوەرەکان~فیلترلر
 خانه~سەرەکی~آنا صفحه
 مشاغل~پیشەکان~ایشلر
