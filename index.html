@@ -225,14 +225,20 @@ button,summary{min-height:34px;padding:6px 12px;margin:2px}
 <div id="myTop" class="mine-only">
 <div class="row quick"><button type="button" onclick="togglePanel(false)">→ بازگشت به سایت</button></div>
 <div class="card"><h2>👤 پنل من</h2>
+<button type="button" onclick="goTo('myItemsCard')">📋 آگهی‌های من</button>
 <button type="button" class="light" onclick="goTo('myStoresCard')">🏪 فروشگاه من</button>
 <button type="button" class="light" onclick="goTo('priceCard')">🏷 ثبت قیمت</button>
 <button type="button" class="light" onclick="goTo('adCard')">📣 تبلیغ</button>
 <button type="button" class="light" onclick="goTo('myBizCard')">💼 شغل من</button>
 <button type="button" class="light hidden" id="quickAdmin" onclick="goTo('adminPanel')">⚙ مدیریت</button>
 </div>
+<div class="card" id="myItemsCard"><h2>📋 آگهی‌های من</h2>
+<details open><summary><span>🏷 کالاها و قیمت‌ها</span> <span id="cntPrices" data-noi18n></span></summary><div id="sellerPrices"></div></details>
+<details open><summary><span>📣 تبلیغ‌ها</span> <span id="cntAds" data-noi18n></span></summary><div id="myAds"></div></details>
+<details open><summary><span>💼 مشاغل و خدمات من</span> <span id="cntBiz" data-noi18n></span></summary><div id="myBiz"></div></details>
+</div>
 <div class="card" id="myStoresCard"><h2>🏪 فروشگاه‌های من</h2><div id="sellerStores"></div></div>
-<div class="card" id="myBizCard"><h2>💼 شغل‌های من</h2><div id="myBiz"></div>
+<div class="card" id="myBizCard"><h2>💼 شغل من</h2>
 <button type="button" id="bizNew">➕ ثبت شغل جدید</button>
 <div id="bizBox" class="hidden">
 <hr><h3 id="bizFormTitle">ثبت شغل من</h3>
@@ -319,9 +325,8 @@ button,summary{min-height:34px;padding:6px 12px;margin:2px}
 <label>قیمت به تومان (اختیاری)</label><input id="adPrice" type="text" inputmode="numeric">
 <label>تا ۵ عکس (با هم انتخاب کن) یا یک فیلم</label><input id="adFile" type="file" accept="image/*,video/mp4,video/webm" multiple required>
 <button type="submit">ارسال تبلیغ</button>
-</form><div id="myAds"></div>
+</form>
 </div>
-<div class="card"><h2>قیمت‌های فروشگاه من</h2><div id="sellerPrices"></div></div>
 </section>
 
 <section id="adminPanel" class="hidden mine-only">
@@ -409,6 +414,7 @@ const categories=["مواد غذایی","پوشاک و کفش","آرایشی و 
 
 /* ---------- ابزارها ---------- */
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function countText(n){return "("+Number(n).toLocaleString("fa-IR")+")";}
 function money(v){return Number(v||0).toLocaleString("fa-IR")+" تومان";}
 function num(v){return Number(String(v??"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,٬،\s]/g,""));}
 function norm(s){return String(s??"").replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\u064B-\u065F\u200c]/g," ").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s+/g," ").toLocaleLowerCase();}
@@ -669,9 +675,10 @@ async function loadSellerData(){
  $("sellerNotice").textContent=approved.length?"فروشگاه تأییدشده داری؛ می‌توانی قیمت ثبت کنی.":"پس از تأیید فروشگاه توسط مدیریت، فرم ثبت قیمت فعال می‌شود.";
  $("sellerPriceForm").querySelector("button").disabled=!approved.length;
  const ids=myStores.map(s=>s.id);
- if(!ids.length){$("sellerPrices").textContent="هنوز فروشگاهی برای نمایش وجود ندارد.";return;}
+ if(!ids.length){$("cntPrices").textContent=countText(0);$("sellerPrices").textContent="هنوز فروشگاهی برای نمایش وجود ندارد.";return;}
  const {data:rows,error:pe}=await db.from("prices").select("id,price,discount,is_active,created_at,payment_type,payment_terms,discount_ends_at,photo_paths,stock_status,stores(name),products(name,stock_status)").in("store_id",ids).order("created_at",{ascending:false});
  myPriceRows=rows||[];
+ $("cntPrices").textContent=pe?"":countText(myPriceRows.length);
  $("sellerPrices").innerHTML=pe?"خطا: "+safe(pe.message):(rows||[]).map(p=>`<div class="notice">${safe(p.products?.name)} | ${safe(p.stores?.name)} — ${money(Math.max(0,Number(p.price)-Number(p.discount||0)))} — ${stockLabel(offerStock(p))[0]} — ${p.is_active?"فعال":"غیرفعال"} <button class="light" data-act="editprice" data-id="${safe(p.id)}">ویرایش</button><button class="secondary" data-act="toggleprice" data-id="${safe(p.id)}" data-active="${!p.is_active}">${p.is_active?"غیرفعال‌کردن":"فعال‌کردن"}</button><div id="edit-${safe(p.id)}"></div></div>`).join("")||"قیمتی ثبت نشده است.";
 }
 function productRow(prefix){return {name:$(prefix+"Name").value.trim(),brand:$(prefix+"Brand").value.trim()||null,category:$(prefix+"Category").value,model:$(prefix+"Model").value.trim()||null,warranty:$(prefix+"Warranty").value.trim()||null,stock_status:$(prefix+"Stock").value};}
@@ -1126,7 +1133,8 @@ function adRow(a,admin){
 async function loadMyAds(){
  if(!currentUser)return;
  const {data,error}=await db.from("store_ads").select("*,stores(name)").eq("user_id",currentUser.id).order("created_at",{ascending:false});
- $("myAds").innerHTML=error?'<div class="notice bad">خطا در دریافت تبلیغ‌ها: '+safe(error.message)+"</div>":(data||[]).map(a=>adRow(a,false)).join("");
+ $("myAds").innerHTML=error?'<div class="notice bad">خطا در دریافت تبلیغ‌ها: '+safe(error.message)+"</div>":(data||[]).map(a=>adRow(a,false)).join("")||'<p class="info">هنوز تبلیغی ثبت نکرده‌ای.</p>';
+ $("cntAds").textContent=error?"":countText((data||[]).length);
 }
 async function loadAdminAds(){
  if(!isAdmin)return;
@@ -1354,7 +1362,8 @@ async function loadMyBiz(){
  if(!currentUser)return;
  const {data,error}=await db.from("businesses").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
  myBizRows=data||[];
- $("myBiz").innerHTML=error?'<div class="notice bad">خطا: '+safe(error.message)+"</div>":(data||[]).map(b=>bizRow(b,false)).join("");
+ $("myBiz").innerHTML=error?'<div class="notice bad">خطا: '+safe(error.message)+"</div>":(data||[]).map(b=>bizRow(b,false)).join("")||'<p class="info">هنوز شغلی ثبت نکرده‌ای.</p>';
+ $("cntBiz").textContent=error?"":countText((data||[]).length);
 }
 async function loadAdminBiz(){
  if(!isAdmin)return;
@@ -1636,6 +1645,12 @@ const RAW=`
 کپی شد.~کۆپی کرا.~کوپی اولدو.
 لینک را کپی کن:~بەستەرەکە کۆپی بکە:~لینکی کوپی ائت:
 🏪 فروشگاه من~🏪 فرۆشگای من~🏪 منیم ماغازام
+📋 آگهی‌های من~📋 ڕیکلامەکانم~📋 منیم اعلانلاریم
+🏷 کالاها و قیمت‌ها~🏷 کاڵا و نرخەکان~🏷 ماللار و قیمت‌لر
+📣 تبلیغ‌ها~📣 ڕیکلامەکان~📣 تبلیغ‌لر
+💼 مشاغل و خدمات من~💼 پیشە و خزمەتگوزارییەکانم~💼 منیم ایش و خیدمتلریم
+هنوز تبلیغی ثبت نکرده‌ای.~هێشتا هیچ ڕیکلامێکت تۆمار نەکردووە.~هله تبلیغ قئید ائتمه‌میسن.
+هنوز شغلی ثبت نکرده‌ای.~هێشتا هیچ پیشەیەکت تۆمار نەکردووە.~هله ایش قئید ائتمه‌میسن.
 🏷 ثبت قیمت~🏷 تۆمارکردنی نرخ~🏷 قیمت قئیدی
 📣 تبلیغ~📣 ڕیکلام~📣 تبلیغ
 💼 شغل من~💼 پیشەی من~💼 منیم ایشیم
