@@ -11,7 +11,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="description" content="مقایسه قیمت کالاها در فروشگاه‌های سراسر ایران">
 <title>هم‌قیمت | مقایسه هوشمند قیمت‌ها</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-Variable-font-face.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://owgmuqyzmupzpneligou.supabase.co" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-Variable-font-face.css" media="print" onload="this.media='all'">
 <style>
 :root{--green:#86285f;--dark:#f5f4f6;--ink:#202226;--muted:#5f6168;--bg:#f5f4f6;--line:#e6e4e8;--red:#a32d2d;--soft:#f6e9f1;--softink:#6b1f4c;--card:#fdfffd}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.8}
@@ -157,9 +159,17 @@ button,summary{min-height:34px;padding:6px 12px;margin:2px}
 .hbar{padding:2px 0 4px;gap:6px}.chip{width:72px;min-height:64px;padding:6px 2px}
 #results{gap:8px}.pic{aspect-ratio:8/5}.pbody{padding:8px}.pbody .price{margin:2px 0}
 #nav button{min-height:52px;margin:0;padding:4px 0}
+/* بدون پرش هنگام بارگذاری + تیتر مخصوص صفحه‌خوان */
+body.booting header>*,body.booting main,body.booting footer{visibility:hidden}
+body.booting #authPanel,body.booting #resetPanel{visibility:visible}
+body.booting::after{content:"در حال بارگذاری…";position:fixed;top:45%;left:0;right:0;text-align:center;color:var(--muted)}
+header #accountStatus{min-height:1.7em;color:#fff}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+#adsSection h2.sr{display:block}
 </style>
 </head>
-<body>
+<body class="booting">
+<script>setTimeout(function(){document.body.classList.remove("booting")},6000)</script>
 <header>
 <div id="storySection" class="hidden pub"><div id="stories" class="stories"></div></div>
 <h1>هم‌قیمت</h1>
@@ -193,7 +203,7 @@ button,summary{min-height:34px;padding:6px 12px;margin:2px}
 <div id="resetMessage" class="info"></div>
 </section>
 
-<section id="adsSection" class="card hidden pub"><h2>تبلیغات فروشگاه‌ها</h2><div id="ads" class="ads"></div></section>
+<section id="adsSection" class="card hidden pub"><h2 class="sr">تبلیغات فروشگاه‌ها</h2><div id="ads" class="ads"></div></section>
 <div class="pub homeonly">
 <div id="chips" class="hbar"></div>
 <div class="row"><div id="status" class="info">در حال دریافت اطلاعات...</div><button class="secondary" onclick="loadPublicData()">به‌روزرسانی</button></div>
@@ -208,6 +218,7 @@ button,summary{min-height:34px;padding:6px 12px;margin:2px}
 </div>
 </div>
 
+<h2 class="sr pub homeonly">کالاها و قیمت‌ها</h2>
 <div id="results" class="pub"></div>
 
 <section id="bizSection" class="card pub">
@@ -1298,7 +1309,7 @@ async function deleteStory(id,path){
  await Promise.all([loadStories(),loadAdminStories()]);
 }
 actions.delstory=d=>deleteStory(d.id,d.path);
-loadStories();
+const storiesReady=loadStories();
 
 /* ---------- مشاغل و خدمات ---------- */
 const BIZ_BUCKET="biz";
@@ -1432,7 +1443,7 @@ db.auth.onAuthStateChange((event,session)=>{
   if(event==="SIGNED_IN"||event==="SIGNED_OUT"||event==="USER_UPDATED"){await refreshAuth();}
  },0);
 });
-(async()=>{await loadPublicData();await refreshAuth();})();
+Promise.allSettled([storiesReady,(async()=>{await loadPublicData();await refreshAuth();})()]).then(()=>document.body.classList.remove("booting"));
 </script>
 <script>
 let deferredInstall=null;
